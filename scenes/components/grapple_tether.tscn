@@ -1,0 +1,39 @@
+[gd_scene format=3 uid="uid://dc18rdk8wkd27"]
+
+[ext_resource type="Script" uid="uid://dcbyecfkjtdma" path="res://scenes/components/grapple_tether.gd" id="1_semb4"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3evcw"]
+shading_mode = 0
+albedo_color = Color(0.77254903, 1, 0.972549, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_semb4"]
+material = SubResource("StandardMaterial3D_3evcw")
+top_radius = 0.012
+bottom_radius = 0.012
+height = 1.0
+radial_segments = 8
+rings = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6ufcq"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.20784314, 0.92156863, 0.8509804, 0.2)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_ae8mh"]
+material = SubResource("StandardMaterial3D_6ufcq")
+top_radius = 0.035
+bottom_radius = 0.035
+height = 1.0
+radial_segments = 8
+rings = 0
+
+[node name="GrappleTether" type="Node3D" unique_id=1628547740]
+script = ExtResource("1_semb4")
+
+[node name="Core" type="MeshInstance3D" parent="." unique_id=943015972]
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_semb4")
+
+[node name="Halo" type="MeshInstance3D" parent="." unique_id=1252856426]
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_ae8mh")

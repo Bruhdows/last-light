@@ -40,6 +40,7 @@ extends CharacterBody3D
 
 @onready var orb_origin: Marker3D = $Head/Camera3D/OrbOrigin
 @onready var orb: LightOrb = $Head/Camera3D/OrbOrigin/Orb
+@onready var grapple_tether: GrappleTether = $GrappleTether
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
@@ -166,6 +167,7 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	update_camera(delta)
+	update_grapple_tether()
 
 
 func move_ground(direction: Vector3, delta: float) -> void:
@@ -394,6 +396,7 @@ func start_grapple() -> void:
 func end_grapple() -> void:
 	is_grappling = false
 	grapple_time_left = 0.0
+	grapple_tether.clear()
 
 
 func can_grapple() -> bool:
@@ -441,4 +444,14 @@ func move_grapple(delta: float) -> void:
 	velocity = velocity.move_toward(
 		target,
 		grapple_acceleration * delta
+	)
+	
+func update_grapple_tether() -> void:
+	if not is_grappling or not orb.can_grapple():
+		grapple_tether.clear()
+		return
+
+	grapple_tether.update_beam(
+		orb_origin.global_position,
+		orb.global_position
 	)

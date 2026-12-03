@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://cs2sgsfk2nwgg" path="res://scenes/player/player.gd" id="1_8afob"]
 [ext_resource type="PackedScene" uid="uid://cy1edy60qy4hr" path="res://scenes/orb/orb.tscn" id="2_dovo2"]
+[ext_resource type="PackedScene" uid="uid://dc18rdk8wkd27" path="res://scenes/components/grapple_tether.tscn" id="3_gmlin"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_46hin"]
 radius = 0.35
@@ -25,3 +26,5 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35, -0.25, -0.65)
 
 [node name="Orb" parent="Head/Camera3D/OrbOrigin" unique_id=1456289588 instance=ExtResource("2_dovo2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.35, -0.39999998, 0.65)
+
+[node name="GrappleTether" parent="." unique_id=1628547740 instance=ExtResource("3_gmlin")]

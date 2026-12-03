@@ -24,6 +24,7 @@ script = ExtResource("1_j3wng")
 shape = SubResource("SphereShape3D_bd2q5")
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1906485010]
+cast_shadow = 0
 mesh = SubResource("SphereMesh_j3wng")
 
 [node name="OmniLight3D" type="OmniLight3D" parent="." unique_id=2055022175]
