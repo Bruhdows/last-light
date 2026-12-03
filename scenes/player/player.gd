@@ -16,16 +16,30 @@ extends CharacterBody3D
 @export var dash_duration: float = 0.18
 @export var dash_cooldown: float = 0.5
 
+@export_group("Slide")
+@export var slide_start_speed: float = 13.0
+@export var slide_min_speed: float = 5.0
+@export var slide_friction: float = 3.0
+@export var slide_steering: float = 8.0
+@export var slide_camera_drop: float = 0.55
+
 @export_group("Camera")
 @export var mouse_sensitivity: float = 0.002
 @export var base_fov: float = 95.0
+@export var max_fov: float = 110.0
+@export var fov_smoothing: float = 8.0
+@export var camera_tilt: float = 2.5
+@export var camera_smoothing: float = 12.0
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
+@onready var head_rest_y: float = head.position.y
 
 var dash_time_left: float = 0.0
 var dash_cooldown_left: float = 0.0
 var dash_direction: Vector3 = Vector3.ZERO
+
+var is_sliding: bool = false
 
 
 func _ready() -> void:
@@ -85,7 +99,11 @@ func _physics_process(delta: float) -> void:
 		if not grounded:
 			velocity.y -= gravity * delta
 
-		if grounded and not jumping:
+		update_slide_state(grounded, jumping)
+
+		if is_sliding:
+			move_slide(wish_dir, delta)
+		elif grounded and not jumping:
 			if wish_dir.is_zero_approx():
 				apply_friction(delta)
 			else:
@@ -117,8 +135,12 @@ func _physics_process(delta: float) -> void:
 		get_tree().reload_current_scene()
 
 
+func _process(delta: float) -> void:
+	update_camera(delta)
+
+
 func move_ground(direction: Vector3, delta: float) -> void:
-	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
+	var horizontal := get_horizontal_velocity()
 	var current_speed := horizontal.length()
 
 	var target_speed := maxf(
@@ -133,15 +155,14 @@ func move_ground(direction: Vector3, delta: float) -> void:
 		ground_acceleration * delta
 	)
 
-	velocity.x = horizontal.x
-	velocity.z = horizontal.z
+	set_horizontal_velocity(horizontal)
 
 
 func move_air(direction: Vector3, delta: float) -> void:
 	if direction.is_zero_approx():
 		return
 
-	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
+	var horizontal := get_horizontal_velocity()
 	var current_speed := horizontal.length()
 
 	var target_speed := maxf(current_speed, air_speed)
@@ -152,17 +173,15 @@ func move_air(direction: Vector3, delta: float) -> void:
 		air_acceleration * delta
 	)
 
-	velocity.x = horizontal.x
-	velocity.z = horizontal.z
+	set_horizontal_velocity(horizontal)
 
 
 func apply_friction(delta: float) -> void:
-	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
+	var horizontal := get_horizontal_velocity()
 	var speed := horizontal.length()
 
 	if speed < 0.01:
-		velocity.x = 0.0
-		velocity.z = 0.0
+		set_horizontal_velocity(Vector3.ZERO)
 		return
 
 	var new_speed := maxf(
@@ -170,10 +189,56 @@ func apply_friction(delta: float) -> void:
 		0.0
 	)
 
-	var scale_factor := new_speed / speed
+	set_horizontal_velocity(
+		horizontal.normalized() * new_speed
+	)
 
-	velocity.x *= scale_factor
-	velocity.z *= scale_factor
+
+func update_slide_state(grounded: bool, jumping: bool) -> void:
+	if not grounded or jumping or not Input.is_action_pressed("slide"):
+		is_sliding = false
+		return
+
+	if not is_sliding:
+		if get_horizontal_velocity().length() >= slide_min_speed:
+			start_slide()
+
+
+func start_slide() -> void:
+	var horizontal := get_horizontal_velocity()
+	var speed := maxf(horizontal.length(), slide_start_speed)
+
+	set_horizontal_velocity(
+		horizontal.normalized() * speed
+	)
+
+	is_sliding = true
+
+
+func move_slide(direction: Vector3, delta: float) -> void:
+	var horizontal := get_horizontal_velocity()
+	var speed := horizontal.length()
+
+	if speed < 0.01:
+		set_horizontal_velocity(Vector3.ZERO)
+		return
+
+	# allow limited steering without adding speed
+	if not direction.is_zero_approx():
+		var target := direction * speed
+
+		horizontal = horizontal.move_toward(
+			target,
+			slide_steering * delta
+		)
+
+	# gradually lose momentum while sliding
+	horizontal = horizontal.move_toward(
+		Vector3.ZERO,
+		slide_friction * delta
+	)
+
+	set_horizontal_velocity(horizontal)
 
 
 func start_dash(direction: Vector3) -> void:
@@ -183,6 +248,7 @@ func start_dash(direction: Vector3) -> void:
 	direction.y = 0.0
 	dash_direction = direction.normalized()
 
+	is_sliding = false
 	velocity = dash_direction * dash_speed
 
 	dash_time_left = dash_duration
@@ -199,12 +265,64 @@ func dash_hit_wall() -> bool:
 		var collision := get_slide_collision(i)
 		var normal := collision.get_normal()
 
-		# ignore walkable floor surfaces
 		if normal.dot(up_direction) >= cos(floor_max_angle):
 			continue
 
-		# cancel only when the surface obstructs the dash
 		if normal.dot(dash_direction) < -0.1:
 			return true
 
 	return false
+
+
+func update_camera(delta: float) -> void:
+	var speed := get_horizontal_velocity().length()
+
+	# increase FOV with horizontal speed
+	var speed_factor := clampf(
+		(speed - move_speed) / maxf(dash_speed - move_speed, 0.01),
+		0.0,
+		1.0
+	)
+
+	var target_fov := lerpf(
+		base_fov,
+		max_fov,
+		speed_factor
+	)
+
+	camera.fov = lerpf(
+		camera.fov,
+		target_fov,
+		1.0 - exp(-fov_smoothing * delta)
+	)
+
+	# slight camera roll when strafing
+	var strafe := Input.get_axis("move_left", "move_right")
+	var target_tilt := deg_to_rad(-strafe * camera_tilt)
+
+	camera.rotation.z = lerpf(
+		camera.rotation.z,
+		target_tilt,
+		1.0 - exp(-camera_smoothing * delta)
+	)
+
+	# lower the camera during slides
+	var target_height := head_rest_y
+
+	if is_sliding:
+		target_height -= slide_camera_drop
+
+	head.position.y = lerpf(
+		head.position.y,
+		target_height,
+		1.0 - exp(-camera_smoothing * delta)
+	)
+
+
+func get_horizontal_velocity() -> Vector3:
+	return Vector3(velocity.x, 0.0, velocity.z)
+
+
+func set_horizontal_velocity(horizontal: Vector3) -> void:
+	velocity.x = horizontal.x
+	velocity.z = horizontal.z
