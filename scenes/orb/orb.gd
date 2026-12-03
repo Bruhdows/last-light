@@ -5,7 +5,8 @@ class_name LightOrb
 enum State {
 	HELD,
 	FLYING,
-	RETURNING
+	RETURNING,
+	ANCHORED
 }
 
 @export_group("Throw")
@@ -27,6 +28,9 @@ enum State {
 @export var sway_smoothing: float = 16.0
 @export var sway_return_speed: float = 10.0
 
+@export_group("Anchor")
+@export var anchor_release_grace: float = 0.15
+
 @export var bob_amount: float = 0.025
 @export var bob_frequency: float = 10.0
 
@@ -43,6 +47,8 @@ var origin: Marker3D
 var flight_time: float = 0.0
 var recall_time: float = 0.0
 var flight_collision_mask: int = 1
+
+var anchor_ignore_left: float = 0.0
 
 
 func setup(player: CharacterBody3D, marker: Marker3D) -> void:
@@ -64,6 +70,9 @@ func _physics_process(delta: float) -> void:
 
 		State.RETURNING:
 			update_recall(delta)
+
+		State.ANCHORED:
+			update_anchor()
 
 
 func _input(event: InputEvent) -> void:
@@ -135,7 +144,7 @@ func toggle(camera: Camera3D) -> void:
 		State.HELD:
 			throw_orb(camera)
 
-		State.FLYING:
+		State.FLYING, State.ANCHORED:
 			recall()
 
 
@@ -151,6 +160,7 @@ func throw_orb(camera: Camera3D) -> void:
 
 	flight_time = 0.0
 	recall_time = 0.0
+	anchor_ignore_left = 0.0
 
 	state = State.FLYING
 	reset_physics_interpolation()
@@ -158,6 +168,11 @@ func throw_orb(camera: Camera3D) -> void:
 
 func update_flight(delta: float) -> void:
 	flight_time += delta
+
+	anchor_ignore_left = maxf(
+		anchor_ignore_left - delta,
+		0.0
+	)
 
 	var distance := global_position.distance_to(
 		origin.global_position
@@ -177,6 +192,17 @@ func update_flight(delta: float) -> void:
 
 		if collision == null:
 			break
+
+		var collider := collision.get_collider()
+
+		# capture the orb on anchor surfaces
+		if (
+			anchor_ignore_left <= 0.0
+			and collider is Node
+			and collider.is_in_group("orb_anchor")
+		):
+			anchor()
+			return
 
 		var normal := collision.get_normal()
 
@@ -228,6 +254,7 @@ func catch_orb() -> void:
 	velocity = Vector3.ZERO
 	flight_time = 0.0
 	recall_time = 0.0
+	anchor_ignore_left = 0.0
 	collision_mask = 0
 
 	sway_target = Vector3.ZERO
@@ -241,18 +268,38 @@ func catch_orb() -> void:
 
 	reset_physics_interpolation()
 
+
 func can_grapple() -> bool:
-	return state == State.FLYING
+	return state == State.FLYING or state == State.ANCHORED
+
 
 func rebound(direction: Vector3) -> void:
-	if state != State.FLYING:
+	if not can_grapple():
 		return
 
 	if direction.is_zero_approx():
 		return
+
+	# prevent immediately attaching to the same anchor
+	if state == State.ANCHORED:
+		anchor_ignore_left = anchor_release_grace
+
+	state = State.FLYING
 
 	# launch away from the player
 	velocity = direction.normalized() * rebound_speed
 
 	# give the orb a fresh flight duration
 	flight_time = 0.0
+
+
+func anchor() -> void:
+	state = State.ANCHORED
+	velocity = Vector3.ZERO
+	flight_time = 0.0
+
+
+func update_anchor() -> void:
+	# recover the orb when the player moves too far away
+	if global_position.distance_to(origin.global_position) >= max_range:
+		recall()

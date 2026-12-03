@@ -3,6 +3,7 @@
 [ext_resource type="Material" uid="uid://b1ape7h1v6ye7" path="res://assets/materials/floor.tres" id="1_g4an6"]
 [ext_resource type="PackedScene" uid="uid://caoc3ehgripml" path="res://scenes/player/player.tscn" id="1_uc5sy"]
 [ext_resource type="Material" uid="uid://b7klhd6x5mkxu" path="res://assets/materials/wall.tres" id="2_f3uuk"]
+[ext_resource type="PackedScene" uid="uid://bb8ygc4carftu" path="res://scenes/components/orb_anchor.tscn" id="4_f3uuk"]
 
 [sub_resource type="Environment" id="Environment_46hin"]
 ambient_light_source = 2
@@ -52,3 +53,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1171755395]
 environment = SubResource("Environment_46hin")
+
+[node name="OrbAnchor" parent="." unique_id=1921848923 instance=ExtResource("4_f3uuk")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.50393915, 5.2128353, -9.404997)
