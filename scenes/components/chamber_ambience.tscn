@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://e8vno2d2o6kj"]
+
+[ext_resource type="AudioStream" uid="uid://tvs0fjfwetpi" path="res://assets/audio/generated/wav/ambience_loop_01.wav" id="1_3fjy5"]
+
+[node name="ChamberAmbience" type="AudioStreamPlayer" unique_id=417541786]
+stream = ExtResource("1_3fjy5")
+autoplay = true
+bus = &"Ambience"

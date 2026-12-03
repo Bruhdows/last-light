@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" uid="uid://j35dn0iwfg08" path="res://scenes/components/powered_door.tscn" id="5_pmk26"]
 [ext_resource type="PackedScene" uid="uid://tv44mnf0t0ix" path="res://scenes/components/energy_receptor.tscn" id="6_jyf5y"]
 [ext_resource type="PackedScene" uid="uid://da0q4fec8ttww" path="res://scenes/components/industrial_light.tscn" id="7_jyf5y"]
+[ext_resource type="PackedScene" uid="uid://e8vno2d2o6kj" path="res://scenes/components/chamber_ambience.tscn" id="8_frwvj"]
 
 [sub_resource type="Environment" id="Environment_46hin"]
 background_mode = 1
@@ -82,3 +83,5 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4805799, 2.2503843, -8.4351
 
 [node name="IndustrialLight" parent="." unique_id=827433454 instance=ExtResource("7_jyf5y")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.509715, 4.383216, -14.189335)
+
+[node name="ChamberAmbience" parent="." unique_id=417541786 instance=ExtResource("8_frwvj")]

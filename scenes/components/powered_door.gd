@@ -1,4 +1,3 @@
-
 extends AnimatableBody3D
 class_name PoweredDoor
 
@@ -7,6 +6,8 @@ class_name PoweredDoor
 @export_group("Movement")
 @export var open_offset: Vector3 = Vector3(0, 3.2, 0)
 @export var open_duration: float = 0.7
+
+@onready var opening_sound: AudioStreamPlayer3D = $OpeningSound
 
 var closed_position: Vector3
 var opened: bool = false
@@ -27,6 +28,8 @@ func open() -> void:
 		return
 
 	opened = true
+
+	opening_sound.play()
 
 	# smoothly move the door out of the doorway
 	var tween := create_tween()

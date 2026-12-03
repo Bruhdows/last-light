@@ -1,3 +1,4 @@
+
 extends CharacterBody3D
 
 @export_group("Movement")
@@ -20,7 +21,6 @@ extends CharacterBody3D
 @export var slide_min_speed: float = 5.0
 @export var slide_friction: float = 3.0
 @export var slide_steering: float = 8.0
-@export var slide_camera_drop: float = 0.55
 
 @export_group("Grapple")
 @export var grapple_speed: float = 28.0
@@ -48,55 +48,17 @@ extends CharacterBody3D
 
 @export_group("Camera")
 @export var mouse_sensitivity: float = 0.002
-@export var base_fov: float = 95.0
-@export var max_fov: float = 110.0
-@export var fov_smoothing: float = 8.0
-@export var camera_tilt: float = 2.5
-@export var camera_smoothing: float = 12.0
 
-@export_group("Camera Effects")
-@export var movement_effects_enabled: bool = true
-@export var dash_fov_boost: float = 14.0
-@export var dash_camera_roll: float = 8.0
-@export var dash_camera_kick: float = 0.12
-@export var dash_camera_attack: float = 35.0
-@export var dash_camera_recovery: float = 7.0
-@export var slide_fov_boost: float = 7.0
-@export var slide_camera_roll: float = 5.0
-@export var slide_camera_attack: float = 22.0
-@export var slide_camera_recovery: float = 9.0
-
-@export_group("View Bobbing")
-@export var view_bob_enabled: bool = true
-@export var view_bob_frequency: float = 12.0
-@export var view_bob_vertical: float = 0.045
-@export var view_bob_horizontal: float = 0.025
-@export var view_bob_smoothing: float = 12.0
-
-@export_group("Audio")
-@export var slide_volume_db: float = -24.0
-@export var slide_audio_fade_in: float = 0.08
-@export var slide_audio_fade_out: float = 0.18
-@export var footstep_distance: float = 1.8
-@export var footstep_min_speed: float = 1.5
-@export var landing_min_speed: float = 5.0
+@onready var head: PlayerCamera = $Head
+@onready var camera: Camera3D = $Head/Camera3D
+@onready var audio: PlayerAudio = $Audio
+@onready var post_processing: PlayerPostProcessing = $PostProcessing
 
 @onready var orb_origin: Marker3D = $Head/Camera3D/OrbOrigin
 @onready var orb: LightOrb = $Head/Camera3D/OrbOrigin/Orb
+
 @onready var grapple_tether: GrappleTether = $GrappleTether
 @onready var crosshair: Crosshair = $HUD/Crosshair
-
-@onready var head: Node3D = $Head
-@onready var camera: Camera3D = $Head/Camera3D
-@onready var camera_rest_position: Vector3 = camera.position
-@onready var head_rest_y: float = head.position.y
-
-@onready var dash_sound: AudioStreamPlayer = $Audio/Dash
-@onready var slide_sound: AudioStreamPlayer = $Audio/Slide
-@onready var grapple_sound: AudioStreamPlayer = $Audio/Grapple
-@onready var rebound_sound: AudioStreamPlayer = $Audio/Rebound
-@onready var footstep_sound: AudioStreamPlayer = $Audio/Footsteps
-@onready var landing_sound: AudioStreamPlayer = $Audio/Landing
 
 var dash_time_left: float = 0.0
 var dash_cooldown_left: float = 0.0
@@ -114,24 +76,11 @@ var grapple_buffer_left: float = 0.0
 var rebound_buffer_left: float = 0.0
 var grapple_release_grace_left: float = 0.0
 
-var dash_camera_impulse: float = 0.0
-var dash_roll_direction: float = 0.0
-var movement_camera_offset: Vector3 = Vector3.ZERO
-
-var view_bob_time: float = 0.0
-var view_bob_strength: float = 0.0
-var view_bob_offset: Vector3 = Vector3.ZERO
-
-var slide_audio_gain: float = 0.0
-
-var footstep_progress: float = 0.0
-
 
 # lifecycle and input
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	camera.fov = base_fov
 	orb.setup(self, orb_origin)
 
 
@@ -229,8 +178,20 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 
-	update_landing(grounded, impact_speed)
-	update_footsteps(delta, dashing)
+	audio.update_landing(
+		grounded,
+		is_on_floor(),
+		impact_speed
+	)
+
+	audio.update_footsteps(
+		delta,
+		get_real_velocity(),
+		is_on_floor(),
+		is_sliding,
+		is_grappling,
+		dashing
+	)
 
 	if dashing:
 		if dash_hit_wall():
@@ -262,10 +223,34 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	update_camera(delta)
-	update_view_bob(delta)
+	var speed := get_horizontal_velocity().length()
+
+	head.update_frame(
+		delta,
+		speed,
+		move_speed,
+		dash_speed,
+		is_on_floor(),
+		is_sliding,
+		is_grappling,
+		dash_time_left > 0.0
+	)
+
 	update_grapple_tether()
-	update_slide_audio(delta)
+
+	audio.update_slide_audio(
+		delta,
+		speed,
+		slide_start_speed,
+		is_sliding
+	)
+	
+	post_processing.update_frame(
+		delta,
+		velocity.length(),
+		dash_time_left > 0.0,
+		camera
+	)
 
 
 # movement
@@ -399,12 +384,11 @@ func start_dash(direction: Vector3) -> void:
 	dash_cooldown_left = dash_cooldown
 
 	# trigger a camera impulse independently of movement speed
-	dash_camera_impulse = 1.0
-	dash_roll_direction = dash_direction.dot(
-		global_transform.basis.x
+	head.trigger_dash(
+		dash_direction.dot(global_transform.basis.x)
 	)
-	
-	dash_sound.play()
+
+	audio.play_dash()
 
 
 func end_dash() -> void:
@@ -482,8 +466,8 @@ func start_grapple() -> void:
 		0.0 if Input.is_action_pressed("grapple")
 		else grapple_tap_duration
 	)
-	
-	grapple_sound.play()
+
+	audio.play_grapple()
 
 
 func end_grapple() -> void:
@@ -614,7 +598,7 @@ func try_rebound() -> bool:
 	end_grapple()
 	orb.rebound(-normal)
 
-	rebound_sound.play()
+	audio.play_rebound()
 
 	return true
 
@@ -656,140 +640,7 @@ func update_ability_buffers(delta: float) -> void:
 		rebound_buffer_left = rebound_buffer_duration
 
 
-# camera and hud
-
-func update_camera(delta: float) -> void:
-	var speed := get_horizontal_velocity().length()
-	var dashing := dash_time_left > 0.0
-
-	# increase FOV with horizontal speed
-	var speed_factor := clampf(
-		(speed - move_speed) / maxf(dash_speed - move_speed, 0.01),
-		0.0,
-		1.0
-	)
-
-	var target_fov := lerpf(base_fov, max_fov, speed_factor)
-	var fov_response := fov_smoothing
-
-	# slight camera roll when strafing
-	var strafe := Input.get_axis("move_left", "move_right")
-	var target_tilt := -strafe * camera_tilt
-	var tilt_response := camera_smoothing
-	var target_offset := Vector3.ZERO
-
-	if movement_effects_enabled:
-		# emphasize the speed and posture of sliding
-		if is_sliding:
-			target_fov += slide_fov_boost
-			target_tilt += slide_camera_roll
-			fov_response = slide_camera_attack
-			tilt_response = slide_camera_attack
-
-		# apply a sharp camera impulse during dashes
-		if dash_camera_impulse > 0.001:
-			target_fov += dash_fov_boost * dash_camera_impulse
-			target_tilt -= (
-				dash_roll_direction
-				* dash_camera_roll
-				* dash_camera_impulse
-			)
-			target_offset.z = dash_camera_kick * dash_camera_impulse
-			fov_response = dash_camera_attack
-			tilt_response = dash_camera_attack
-
-	camera.fov = lerpf(
-		camera.fov,
-		target_fov,
-		1.0 - exp(-fov_response * delta)
-	)
-
-	camera.rotation.z = lerpf(
-		camera.rotation.z,
-		deg_to_rad(target_tilt),
-		1.0 - exp(-tilt_response * delta)
-	)
-
-	# lower the camera during slides
-	var target_height := head_rest_y
-	var height_response := camera_smoothing
-
-	if is_sliding:
-		target_height -= slide_camera_drop
-
-	if movement_effects_enabled:
-		height_response = (
-			slide_camera_attack if is_sliding
-			else slide_camera_recovery
-		)
-
-	head.position.y = lerpf(
-		head.position.y,
-		target_height,
-		1.0 - exp(-height_response * delta)
-	)
-
-	# smooth the positional camera kick
-	movement_camera_offset = movement_camera_offset.lerp(
-		target_offset,
-		1.0 - exp(-dash_camera_attack * delta)
-	)
-
-	# gradually recover after the dash ends
-	if not dashing:
-		dash_camera_impulse *= exp(-dash_camera_recovery * delta)
-
-
-func update_view_bob(delta: float) -> void:
-	var speed := get_horizontal_velocity().length()
-	var target_strength := 0.0
-
-	# only bob while moving along the ground
-	if (
-		view_bob_enabled
-		and is_on_floor()
-		and not is_sliding
-		and not is_grappling
-		and dash_time_left <= 0.0
-	):
-		target_strength = clampf(
-			speed / move_speed,
-			0.0,
-			1.0
-		)
-
-	var weight := 1.0 - exp(-view_bob_smoothing * delta)
-
-	# smoothly transition between movement states
-	view_bob_strength = lerpf(
-		view_bob_strength,
-		target_strength,
-		weight
-	)
-
-	view_bob_time += delta * view_bob_frequency * clampf(
-		speed / move_speed,
-		0.0,
-		1.5
-	)
-
-	var target_offset := Vector3(
-		sin(view_bob_time * 0.5) * view_bob_horizontal,
-		cos(view_bob_time) * view_bob_vertical,
-		0.0
-	) * view_bob_strength
-
-	view_bob_offset = view_bob_offset.lerp(
-		target_offset,
-		weight
-	)
-
-	camera.position = (
-		camera_rest_position
-		+ view_bob_offset
-		+ movement_camera_offset
-	)
-
+# hud
 
 func update_crosshair() -> void:
 	var dashing := dash_time_left > 0.0
@@ -810,100 +661,3 @@ func update_crosshair() -> void:
 		rebound_available,
 		is_grappling
 	)
-
-
-
-func update_slide_audio(delta: float) -> void:
-	var speed := get_horizontal_velocity().length()
-	var target_gain := 0.0
-
-	# adjust slide volume based on movement speed
-	if is_sliding:
-		target_gain = clampf(
-			speed / slide_start_speed,
-			0.0,
-			1.0
-		)
-
-	var fade_duration := (
-		slide_audio_fade_in if target_gain > slide_audio_gain
-		else slide_audio_fade_out
-	)
-
-	slide_audio_gain = move_toward(
-		slide_audio_gain,
-		target_gain,
-		delta / maxf(fade_duration, 0.001)
-	)
-
-	# fade in and out without restarting the sound
-	slide_sound.volume_db = (
-		slide_volume_db
-		+ linear_to_db(maxf(slide_audio_gain, 0.0001))
-	)
-
-	if slide_audio_gain > 0.001:
-		if not slide_sound.playing:
-			slide_sound.play()
-	elif slide_sound.playing:
-		slide_sound.stop()
-
-
-func update_footsteps(delta: float, dashing: bool) -> void:
-	# prevent footsteps during movement abilities
-	if (
-		not is_on_floor()
-		or is_sliding
-		or is_grappling
-		or dashing
-	):
-		footstep_progress = 0.0
-		return
-
-	var real_velocity := get_real_velocity()
-
-	var speed := Vector2(
-		real_velocity.x,
-		real_velocity.z
-	).length()
-
-	if speed < footstep_min_speed:
-		footstep_progress = 0.0
-		return
-
-	# synchronize footsteps with distance travelled
-	footstep_progress += speed * delta
-
-	if footstep_progress >= footstep_distance:
-		footstep_progress = fmod(
-			footstep_progress,
-			footstep_distance
-		)
-
-		footstep_sound.play()
-
-
-func update_landing(
-	was_grounded: bool,
-	impact_speed: float
-) -> void:
-	if was_grounded or not is_on_floor():
-		return
-
-	if impact_speed < landing_min_speed:
-		return
-
-	# make harder landings sound heavier
-	var strength := clampf(
-		(impact_speed - landing_min_speed) / 20.0,
-		0.0,
-		1.0
-	)
-
-	landing_sound.volume_db = lerpf(
-		-10.0,
-		0.0,
-		strength
-	)
-
-	landing_sound.play()

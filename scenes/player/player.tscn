@@ -2,11 +2,13 @@
 
 [ext_resource type="Script" uid="uid://cs2sgsfk2nwgg" path="res://scenes/player/player.gd" id="1_8afob"]
 [ext_resource type="PackedScene" uid="uid://cy1edy60qy4hr" path="res://scenes/orb/orb.tscn" id="2_dovo2"]
+[ext_resource type="Script" uid="uid://c4a81kbrfcjou" path="res://scenes/player/player_head.gd" id="2_iqsei"]
 [ext_resource type="PackedScene" uid="uid://dc18rdk8wkd27" path="res://scenes/components/grapple_tether.tscn" id="3_gmlin"]
 [ext_resource type="PackedScene" uid="uid://cagb4ft5b7h4l" path="res://scenes/player/hud.tscn" id="4_lvxji"]
 [ext_resource type="AudioStream" uid="uid://3fxbhp24sb87" path="res://assets/audio/generated/wav/dash_01.wav" id="5_qek5x"]
 [ext_resource type="AudioStream" uid="uid://b8qea55q6wve2" path="res://assets/audio/generated/wav/dash_02.wav" id="6_lgqa7"]
 [ext_resource type="AudioStream" uid="uid://qv2gbq06ldy0" path="res://assets/audio/generated/wav/slide_loop_01.wav" id="6_qek5x"]
+[ext_resource type="Script" uid="uid://ffid1w3rxt4m" path="res://scenes/player/player_audio.gd" id="6_tffgl"]
 [ext_resource type="AudioStream" uid="uid://c1078rs2rmhlr" path="res://assets/audio/generated/wav/dash_03.wav" id="7_8ydkj"]
 [ext_resource type="AudioStream" uid="uid://bp85r7p870xli" path="res://assets/audio/generated/wav/grapple_01.wav" id="7_qek5x"]
 [ext_resource type="AudioStream" uid="uid://ddb0aalx7ni0n" path="res://assets/audio/generated/wav/dash_04.wav" id="8_3j4b4"]
@@ -29,6 +31,8 @@
 [ext_resource type="AudioStream" uid="uid://bfi4w6m7o16bc" path="res://assets/audio/generated/wav/landing_01.wav" id="27_uniwh"]
 [ext_resource type="AudioStream" uid="uid://dfruo5hc8d2wj" path="res://assets/audio/generated/wav/landing_02.wav" id="28_iqsei"]
 [ext_resource type="AudioStream" uid="uid://cdj8717t3y2ac" path="res://assets/audio/generated/wav/landing_03.wav" id="29_tffgl"]
+[ext_resource type="Script" uid="uid://s65gh1m7gjtp" path="res://scenes/player/player_post_processing.gd" id="32_5mf0n"]
+[ext_resource type="Shader" uid="uid://pgi1vrta8yxk" path="res://assets/shaders/motion_blur.gdshader" id="33_4hvnv"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_46hin"]
 radius = 0.35
@@ -77,6 +81,11 @@ stream_0/stream = ExtResource("27_uniwh")
 stream_1/stream = ExtResource("28_iqsei")
 stream_2/stream = ExtResource("29_tffgl")
 
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_46hin"]
+shader = ExtResource("33_4hvnv")
+shader_parameter/radial_strength = 0.0
+shader_parameter/turn_blur = Vector2(0, 0)
+
 [node name="Player" type="CharacterBody3D" unique_id=339544943]
 script = ExtResource("1_8afob")
 
@@ -85,6 +94,7 @@ shape = SubResource("CapsuleShape3D_46hin")
 
 [node name="Head" type="Node3D" parent="." unique_id=422513989]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
+script = ExtResource("2_iqsei")
 
 [node name="Camera3D" type="Camera3D" parent="Head" unique_id=993838881]
 current = true
@@ -98,9 +108,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.35, -0.39999998, 0.65)
 
 [node name="GrappleTether" parent="." unique_id=1628547740 instance=ExtResource("3_gmlin")]
 
-[node name="HUD" parent="." unique_id=280105204 instance=ExtResource("4_lvxji")]
-
 [node name="Audio" type="Node" parent="." unique_id=690480201]
+script = ExtResource("6_tffgl")
 
 [node name="Dash" type="AudioStreamPlayer" parent="Audio" unique_id=1728494328]
 stream = SubResource("AudioStreamRandomizer_8ijm3")
@@ -126,3 +135,18 @@ bus = &"SFX"
 [node name="Landing" type="AudioStreamPlayer" parent="Audio" unique_id=963445979]
 stream = SubResource("AudioStreamRandomizer_5mf0n")
 bus = &"SFX"
+
+[node name="HUD" parent="." unique_id=280105204 instance=ExtResource("4_lvxji")]
+
+[node name="PostProcessing" type="CanvasLayer" parent="." unique_id=1525485020]
+layer = 0
+script = ExtResource("32_5mf0n")
+
+[node name="MotionBlur" type="ColorRect" parent="PostProcessing" unique_id=452264017]
+material = SubResource("ShaderMaterial_46hin")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

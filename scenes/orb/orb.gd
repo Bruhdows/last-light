@@ -34,10 +34,20 @@ enum State {
 @export var bob_amount: float = 0.025
 @export var bob_frequency: float = 10.0
 
+@onready var trail: CPUParticles3D = $Trail
+
 @onready var ricochet_sound: AudioStreamPlayer3D = $Audio/Ricochet
 @onready var anchor_sound: AudioStreamPlayer3D = $Audio/Anchor
 @onready var throw_sound: AudioStreamPlayer = $Audio/Throw
 @onready var recall_sound: AudioStreamPlayer = $Audio/Recall
+
+const IMPACT_SCENE := preload(
+	"res://scenes/components/orb_impact.tscn"
+)
+
+const REBOUND_BURST := preload(
+	"res://scenes/components/rebound_burst.tscn"
+)
 
 var sway_target: Vector3 = Vector3.ZERO
 var sway_offset: Vector3 = Vector3.ZERO
@@ -170,6 +180,7 @@ func throw_orb(camera: Camera3D) -> void:
 	state = State.FLYING
 	reset_physics_interpolation()
 	
+	trail.emitting = true
 	throw_sound.play()
 
 
@@ -201,6 +212,11 @@ func update_flight(delta: float) -> void:
 			break
 
 		var collider := collision.get_collider()
+		
+		spawn_impact(
+			collision.get_position(),
+			collision.get_normal() 
+		)
 
 		# transfer energy when hitting a receptor
 		if collider is EnergyReceptor:
@@ -230,6 +246,7 @@ func recall() -> void:
 	velocity = Vector3.ZERO
 	collision_mask = 0
 	
+	trail.emitting = false
 	recall_sound.play()
 
 
@@ -282,6 +299,8 @@ func catch_orb() -> void:
 	transform = Transform3D.IDENTITY
 
 	reset_physics_interpolation()
+	
+	trail.emitting = false
 
 
 func can_grapple() -> bool:
@@ -313,6 +332,7 @@ func anchor() -> void:
 	velocity = Vector3.ZERO
 	flight_time = 0.0
 	
+	trail.emitting = false
 	anchor_sound.play()
 
 
@@ -324,3 +344,26 @@ func update_anchor() -> void:
 
 func is_anchored() -> bool:
 	return state == State.ANCHORED
+
+
+func spawn_impact(
+	point: Vector3,
+	normal: Vector3
+) -> void:
+	var effect := IMPACT_SCENE.instantiate() as CPUParticles3D
+
+	get_tree().current_scene.add_child(effect)
+
+	effect.global_position = point + normal * 0.03
+	effect.direction = normal
+	effect.restart()
+	effect.emitting = true
+
+func spawn_rebound_burst() -> void:
+	var effect := REBOUND_BURST.instantiate() as CPUParticles3D
+
+	get_tree().current_scene.add_child(effect)
+
+	effect.global_position = global_position
+	effect.restart()
+	effect.emitting = true

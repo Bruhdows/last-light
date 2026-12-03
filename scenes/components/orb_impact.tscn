@@ -1,0 +1,33 @@
+[gd_scene format=3 uid="uid://cdafsmbbyded0"]
+
+[ext_resource type="Script" uid="uid://ddinh8602pm4t" path="res://scenes/components/orb_impact.gd" id="1_d60g2"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_u3an3"]
+albedo_color = Color(0.20784314, 0.92156863, 0.8509804, 1)
+emission_enabled = true
+emission = Color(0.20784314, 0.92156863, 0.8509804, 1)
+emission_energy_multiplier = 2.5
+
+[sub_resource type="BoxMesh" id="BoxMesh_7xsc2"]
+material = SubResource("StandardMaterial3D_u3an3")
+size = Vector3(0.035, 0.035, 0.035)
+
+[sub_resource type="Curve" id="Curve_0vk8q"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[node name="OrbImpact" type="CPUParticles3D" unique_id=1515833527]
+cast_shadow = 0
+emitting = false
+amount = 18
+lifetime = 0.3
+one_shot = true
+explosiveness = 1.0
+mesh = SubResource("BoxMesh_7xsc2")
+direction = Vector3(0, 1, 0)
+spread = 75.0
+gravity = Vector3(0, -3, 0)
+initial_velocity_min = 3.0
+initial_velocity_max = 8.0
+scale_amount_curve = SubResource("Curve_0vk8q")
+script = ExtResource("1_d60g2")

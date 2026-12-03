@@ -11,6 +11,7 @@ signal activated
 @export var active_emission: float = 1.2
 
 @onready var mesh: MeshInstance3D = $MeshInstance3D
+@onready var activation_sound: AudioStreamPlayer3D = $ActivationSound
 
 var powered: bool = false
 var material: StandardMaterial3D
@@ -31,6 +32,8 @@ func activate() -> void:
 
 	powered = true
 	update_appearance()
+
+	activation_sound.play()
 
 	activated.emit()
 

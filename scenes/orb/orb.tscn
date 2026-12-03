@@ -66,6 +66,23 @@ stream_1/stream = ExtResource("17_acobd")
 stream_2/stream = ExtResource("18_srwqm")
 stream_3/stream = ExtResource("19_wx67o")
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_m03w0"]
+albedo_color = Color(0.20784314, 0.92156863, 0.8509804, 1)
+emission_enabled = true
+emission = Color(0.20784314, 0.92156863, 0.8509804, 1)
+emission_energy_multiplier = 2.5
+
+[sub_resource type="SphereMesh" id="SphereMesh_46hin"]
+material = SubResource("StandardMaterial3D_m03w0")
+radius = 0.095
+height = 0.19
+radial_segments = 6
+rings = 3
+
+[sub_resource type="Curve" id="Curve_w2j00"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 2
+
 [node name="Orb" type="CharacterBody3D" unique_id=1456289588]
 collision_layer = 0
 script = ExtResource("1_j3wng")
@@ -88,9 +105,11 @@ omni_attenuation = 1.5
 
 [node name="Ricochet" type="AudioStreamPlayer3D" parent="Audio" unique_id=997984527]
 stream = SubResource("AudioStreamRandomizer_m03w0")
+bus = &"SFX"
 
 [node name="Anchor" type="AudioStreamPlayer3D" parent="Audio" unique_id=1608814151]
 stream = SubResource("AudioStreamRandomizer_46hin")
+bus = &"SFX"
 
 [node name="Throw" type="AudioStreamPlayer" parent="Audio" unique_id=99887402]
 stream = SubResource("AudioStreamRandomizer_3fg8v")
@@ -99,3 +118,13 @@ bus = &"SFX"
 [node name="Recall" type="AudioStreamPlayer" parent="Audio" unique_id=863785301]
 stream = SubResource("AudioStreamRandomizer_acobd")
 bus = &"SFX"
+
+[node name="Trail" type="CPUParticles3D" parent="." unique_id=1305498969]
+cast_shadow = 0
+emitting = false
+amount = 64
+lifetime = 0.22
+mesh = SubResource("SphereMesh_46hin")
+gravity = Vector3(0, 0, 0)
+scale_amount_min = 0.6
+scale_amount_curve = SubResource("Curve_w2j00")

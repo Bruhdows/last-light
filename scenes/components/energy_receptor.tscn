@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://tv44mnf0t0ix"]
 
 [ext_resource type="Script" uid="uid://c0vy0jfo1r0nv" path="res://scenes/components/energy_receptor.gd" id="1_hu1mj"]
+[ext_resource type="AudioStream" uid="uid://cxh3os1nyooi0" path="res://assets/audio/generated/wav/receptor_01.wav" id="2_lcj50"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_8t2gw"]
 size = Vector3(1.5, 1.5, 0.2)
@@ -16,3 +17,7 @@ mesh = SubResource("BoxMesh_8t2gw")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=540721906]
 shape = SubResource("BoxShape3D_hu1mj")
+
+[node name="ActivationSound" type="AudioStreamPlayer3D" parent="." unique_id=357360500]
+stream = ExtResource("2_lcj50")
+bus = &"SFX"
