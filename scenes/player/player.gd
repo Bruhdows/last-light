@@ -36,6 +36,11 @@ extends CharacterBody3D
 @export var rebound_max_speed: float = 34.0
 @export var rebound_multiplier: float = 1.1
 
+@export_group("Input Buffering")
+@export var grapple_buffer_duration: float = 0.8
+@export var rebound_buffer_duration: float = 1.0
+@export var grapple_tap_duration: float = 0.15
+
 @export_group("Camera")
 @export var mouse_sensitivity: float = 0.002
 @export var base_fov: float = 95.0
@@ -64,6 +69,10 @@ var grapple_used: bool = false
 var grapple_time_left: float = 0.0
 
 var rebound_used: bool = false
+
+var grapple_buffer_left: float = 0.0
+var rebound_buffer_left: float = 0.0
+var grapple_release_grace_left: float = 0.0
 
 
 func _ready() -> void:
@@ -124,13 +133,20 @@ func _physics_process(delta: float) -> void:
 
 	var dashing := dash_time_left > 0.0
 
-	update_grapple_state(dashing, delta)
+	update_ability_buffers(delta)
 
 	var rebounding := (
 		not dashing
-		and Input.is_action_just_pressed("rebound")
+		and rebound_buffer_left > 0.0
 		and try_rebound()
 	)
+
+	if rebounding:
+		# consume pending inputs after a successful rebound
+		rebound_buffer_left = 0.0
+		grapple_buffer_left = 0.0
+	else:
+		update_grapple_state(dashing, delta)
 
 	if not dashing and not rebounding:
 		if not grounded:
@@ -387,10 +403,20 @@ func update_grapple_state(dashing: bool, delta: float) -> void:
 			0.0
 		)
 
+		grapple_release_grace_left = maxf(
+			grapple_release_grace_left - delta,
+			0.0
+		)
+
+		var released := (
+			not Input.is_action_pressed("grapple")
+			and grapple_release_grace_left <= 0.0
+		)
+
 		# detach when the player reaches the orb or loses connection
 		if (
 			dashing
-			or not Input.is_action_pressed("grapple")
+			or released
 			or not can_grapple()
 			or grapple_time_left <= 0.0
 		):
@@ -403,7 +429,9 @@ func update_grapple_state(dashing: bool, delta: float) -> void:
 		return
 
 	# require a new button press to initiate a grapple
-	if Input.is_action_just_pressed("grapple") and can_grapple():
+	# allow the buffered press to activate once in range
+	if grapple_buffer_left > 0.0 and can_grapple():
+		grapple_buffer_left = 0.0
 		start_grapple()
 
 
@@ -413,10 +441,17 @@ func start_grapple() -> void:
 	grapple_time_left = grapple_duration
 	is_sliding = false
 
+	# allow early taps to produce a short grapple
+	grapple_release_grace_left = (
+		0.0 if Input.is_action_pressed("grapple")
+		else grapple_tap_duration
+	)
+
 
 func end_grapple() -> void:
 	is_grappling = false
 	grapple_time_left = 0.0
+	grapple_release_grace_left = 0.0
 	grapple_tether.clear()
 
 
@@ -544,3 +579,38 @@ func update_crosshair() -> void:
 		rebound_available,
 		is_grappling
 	)
+
+
+func update_ability_buffers(delta: float) -> void:
+	grapple_buffer_left = maxf(
+		grapple_buffer_left - delta,
+		0.0
+	)
+
+	rebound_buffer_left = maxf(
+		rebound_buffer_left - delta,
+		0.0
+	)
+
+	# discard pending inputs when the orb is unavailable
+	if (
+		Input.mouse_mode != Input.MOUSE_MODE_CAPTURED
+		or not orb.can_grapple()
+	):
+		grapple_buffer_left = 0.0
+		rebound_buffer_left = 0.0
+		return
+
+	# remember early ability inputs
+	if (
+		Input.is_action_just_pressed("grapple")
+		and not grapple_used
+		and not is_grappling
+	):
+		grapple_buffer_left = grapple_buffer_duration
+
+	if (
+		Input.is_action_just_pressed("rebound")
+		and not rebound_used
+	):
+		rebound_buffer_left = rebound_buffer_duration
