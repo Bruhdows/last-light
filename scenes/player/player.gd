@@ -32,7 +32,7 @@ extends CharacterBody3D
 @export var camera_smoothing: float = 12.0
 
 @onready var orb_origin: Marker3D = $Head/Camera3D/OrbOrigin
-@onready var orb: LightOrb = $Orb
+@onready var orb: LightOrb = $Head/Camera3D/OrbOrigin/Orb
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D

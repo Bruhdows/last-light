@@ -21,31 +21,36 @@ enum State {
 @export var catch_distance: float = 0.3
 
 @export_group("Held Movement")
-@export var follow_smoothing: float = 22.0
-@export var max_follow_distance: float = 0.45
+@export var sway_amount: float = 0.002
+@export var sway_limit: float = 0.15
+@export var sway_smoothing: float = 16.0
+@export var sway_return_speed: float = 10.0
+
+@export var bob_amount: float = 0.025
+@export var bob_frequency: float = 10.0
+
+var sway_target: Vector3 = Vector3.ZERO
+var sway_offset: Vector3 = Vector3.ZERO
+var bob_time: float = 0.0
+var bob_strength: float = 0.0
+
+var player_body: CharacterBody3D
 
 var state: State = State.HELD
 var origin: Marker3D
 
 var flight_time: float = 0.0
 var recall_time: float = 0.0
+var flight_collision_mask: int = 1
 
 
 func setup(player: CharacterBody3D, marker: Marker3D) -> void:
-	top_level = true
+	player_body = player
 	origin = marker
+	flight_collision_mask = collision_mask
 
 	add_collision_exception_with(player)
-
-	global_position = origin.global_position
-
-
-func _process(delta: float) -> void:
-	if not is_instance_valid(origin):
-		return
-
-	if state == State.HELD:
-		update_held_position(delta)
+	catch_orb()
 
 
 func _physics_process(delta: float) -> void:
@@ -60,23 +65,68 @@ func _physics_process(delta: float) -> void:
 			update_recall(delta)
 
 
-func update_held_position(delta: float) -> void:
-	var target := origin.global_position
+func _input(event: InputEvent) -> void:
+	if state != State.HELD:
+		return
 
-	var weight := 1.0 - exp(-follow_smoothing * delta)
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return
 
-	global_position = global_position.lerp(
-		target,
-		weight
+	if event is InputEventMouseMotion:
+		sway_target.x -= event.relative.x * sway_amount
+		sway_target.y += event.relative.y * sway_amount
+
+		sway_target = sway_target.limit_length(sway_limit)
+
+
+func _process(delta: float) -> void:
+	if state != State.HELD:
+		return
+
+	if not is_instance_valid(player_body):
+		return
+
+	# smoothly follow the sway target
+	sway_offset = sway_offset.lerp(
+		sway_target,
+		1.0 - exp(-sway_smoothing * delta)
 	)
 
-	# Prevent excessive lag during fast movement.
-	var offset := global_position - target
+	# return to the resting position
+	sway_target = sway_target.lerp(
+		Vector3.ZERO,
+		1.0 - exp(-sway_return_speed * delta)
+	)
 
-	if offset.length() > max_follow_distance:
-		global_position = target + (
-			offset.normalized() * max_follow_distance
-		)
+	var horizontal_speed := Vector2(
+		player_body.velocity.x,
+		player_body.velocity.z
+	).length()
+
+	var target_bob := 0.0
+
+	if player_body.is_on_floor():
+		target_bob = clampf(horizontal_speed / 9.0, 0.0, 1.0)
+
+	bob_strength = lerpf(
+		bob_strength,
+		target_bob,
+		1.0 - exp(-10.0 * delta)
+	)
+
+	bob_time += delta * bob_frequency * clampf(
+		horizontal_speed / 9.0,
+		0.0,
+		2.0
+	)
+
+	var bob := Vector3(
+		sin(bob_time * 0.5) * bob_amount,
+		cos(bob_time) * bob_amount,
+		0.0
+	) * bob_strength
+
+	position = sway_offset + bob
 
 
 func toggle(camera: Camera3D) -> void:
@@ -89,16 +139,20 @@ func toggle(camera: Camera3D) -> void:
 
 
 func throw_orb(camera: Camera3D) -> void:
-	global_position = camera.global_position
-
 	var direction := -camera.global_transform.basis.z
 
+	# detach from the camera transform
+	top_level = true
+	global_position = camera.global_position
+
+	collision_mask = flight_collision_mask
 	velocity = direction.normalized() * throw_speed
 
 	flight_time = 0.0
 	recall_time = 0.0
 
 	state = State.FLYING
+	reset_physics_interpolation()
 
 
 func update_flight(delta: float) -> void:
@@ -134,6 +188,7 @@ func recall() -> void:
 
 	recall_time = 0.0
 	velocity = Vector3.ZERO
+	collision_mask = 0
 
 
 func update_recall(delta: float) -> void:
@@ -146,12 +201,11 @@ func update_recall(delta: float) -> void:
 		catch_orb()
 		return
 
-	# Never leave the player waiting too long.
+	# recover the orb if recall takes too long
 	if recall_time >= max_recall_time:
-		catch_orb(true)
+		catch_orb()
 		return
 
-	# Distant orbs return significantly faster.
 	var speed := clampf(
 		recall_speed + distance * recall_acceleration,
 		recall_speed,
@@ -167,12 +221,21 @@ func update_recall(delta: float) -> void:
 		catch_orb()
 
 
-func catch_orb(snap: bool = false) -> void:
+func catch_orb() -> void:
 	state = State.HELD
 
 	velocity = Vector3.ZERO
 	flight_time = 0.0
 	recall_time = 0.0
+	collision_mask = 0
 
-	if snap:
-		global_position = origin.global_position
+	sway_target = Vector3.ZERO
+	sway_offset = Vector3.ZERO
+	bob_strength = 0.0
+	bob_time = 0.0
+
+	# inherit the camera transform while held
+	top_level = false
+	transform = Transform3D.IDENTITY
+
+	reset_physics_interpolation()
