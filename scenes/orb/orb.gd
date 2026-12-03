@@ -195,6 +195,10 @@ func update_flight(delta: float) -> void:
 
 		var collider := collision.get_collider()
 
+		# transfer energy when hitting a receptor
+		if collider is EnergyReceptor:
+			collider.activate()
+
 		# capture the orb on anchor surfaces
 		if (
 			anchor_ignore_left <= 0.0

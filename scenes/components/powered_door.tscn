@@ -1,0 +1,22 @@
+[gd_scene format=3 uid="uid://j35dn0iwfg08"]
+
+[ext_resource type="Script" uid="uid://6hlfgjn86yrr" path="res://scenes/components/powered_door.gd" id="1_aol78"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_w2j00"]
+albedo_color = Color(0.27450982, 0.3254902, 0.36862746, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_46hin"]
+material = SubResource("StandardMaterial3D_w2j00")
+size = Vector3(3, 3, 0.35)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_m03w0"]
+size = Vector3(3, 3, 0.35)
+
+[node name="PoweredDoor" type="AnimatableBody3D" unique_id=2089108805]
+script = ExtResource("1_aol78")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=495306588]
+mesh = SubResource("BoxMesh_46hin")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=332281007]
+shape = SubResource("BoxShape3D_m03w0")
