@@ -303,3 +303,7 @@ func update_anchor() -> void:
 	# recover the orb when the player moves too far away
 	if global_position.distance_to(origin.global_position) >= max_range:
 		recall()
+
+
+func is_anchored() -> bool:
+	return state == State.ANCHORED

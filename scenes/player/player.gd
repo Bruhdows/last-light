@@ -30,6 +30,12 @@ extends CharacterBody3D
 @export var grapple_max_distance: float = 35.0
 @export var grapple_duration: float = 0.65
 
+@export_group("Anchored Grapple")
+@export var anchored_grapple_speed: float = 32.0
+@export var anchored_grapple_acceleration: float = 90.0
+@export var anchored_grapple_duration: float = 1.25
+@export var anchored_grapple_min_distance: float = 1.5
+
 @export_group("Rebound")
 @export var rebound_range: float = 5.0
 @export var rebound_speed: float = 26.0
@@ -438,8 +444,12 @@ func update_grapple_state(dashing: bool, delta: float) -> void:
 func start_grapple() -> void:
 	is_grappling = true
 	grapple_used = true
-	grapple_time_left = grapple_duration
 	is_sliding = false
+
+	grapple_time_left = (
+		anchored_grapple_duration if orb.is_anchored()
+		else grapple_duration
+	)
 
 	# allow early taps to produce a short grapple
 	grapple_release_grace_left = (
@@ -464,7 +474,12 @@ func can_grapple() -> bool:
 
 	var distance := global_position.distance_to(orb.global_position)
 
-	if distance <= grapple_min_distance:
+	var min_distance := (
+		anchored_grapple_min_distance if orb.is_anchored()
+		else grapple_min_distance
+	)
+
+	if distance <= min_distance:
 		return false
 
 	if distance > grapple_max_distance:
@@ -492,10 +507,20 @@ func move_grapple(delta: float) -> void:
 		orb.global_position
 	)
 
+	var speed := (
+		anchored_grapple_speed if orb.is_anchored()
+		else grapple_speed
+	)
+
+	var acceleration := (
+		anchored_grapple_acceleration if orb.is_anchored()
+		else grapple_acceleration
+	)
+
 	# preserve existing momentum when moving above grapple speed
 	var target_speed := maxf(
 		velocity.length(),
-		grapple_speed
+		speed
 	)
 
 	var target := direction * target_speed
@@ -503,9 +528,10 @@ func move_grapple(delta: float) -> void:
 	# gradually accelerate towards the orb
 	velocity = velocity.move_toward(
 		target,
-		grapple_acceleration * delta
+		acceleration * delta
 	)
-	
+
+
 func update_grapple_tether() -> void:
 	if not is_grappling or not orb.can_grapple():
 		grapple_tether.clear()
