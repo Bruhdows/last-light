@@ -10,6 +10,7 @@ enum State {
 
 @export_group("Throw")
 @export var throw_speed: float = 25.0
+@export var rebound_speed: float = 35.0
 @export var max_flight_time: float = 8.0
 @export var max_range: float = 35.0
 
@@ -242,3 +243,16 @@ func catch_orb() -> void:
 
 func can_grapple() -> bool:
 	return state == State.FLYING
+
+func rebound(direction: Vector3) -> void:
+	if state != State.FLYING:
+		return
+
+	if direction.is_zero_approx():
+		return
+
+	# launch away from the player
+	velocity = direction.normalized() * rebound_speed
+
+	# give the orb a fresh flight duration
+	flight_time = 0.0

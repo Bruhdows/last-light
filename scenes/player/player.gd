@@ -518,6 +518,6 @@ func try_rebound() -> bool:
 	is_sliding = false
 
 	end_grapple()
-	orb.recall()
+	orb.rebound(-normal)
 
 	return true
