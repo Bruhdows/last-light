@@ -1,6 +1,24 @@
 [gd_scene format=3 uid="uid://cy1edy60qy4hr"]
 
 [ext_resource type="Script" uid="uid://dfd20ofj4cfcw" path="res://scenes/orb/orb.gd" id="1_j3wng"]
+[ext_resource type="AudioStream" uid="uid://b825j78jpgu4m" path="res://assets/audio/generated/wav/ricochet_01.wav" id="2_nxrem"]
+[ext_resource type="AudioStream" uid="uid://ctjyqf30n3o2r" path="res://assets/audio/generated/wav/ricochet_02.wav" id="3_b0a2p"]
+[ext_resource type="AudioStream" uid="uid://b4whhy11cqcpp" path="res://assets/audio/generated/wav/ricochet_03.wav" id="4_3fg8v"]
+[ext_resource type="AudioStream" uid="uid://bvjqmp24hirjl" path="res://assets/audio/generated/wav/ricochet_04.wav" id="5_4lygr"]
+[ext_resource type="AudioStream" uid="uid://yna7thm4u0gw" path="res://assets/audio/generated/wav/ricochet_05.wav" id="6_p1ubs"]
+[ext_resource type="AudioStream" uid="uid://b50afp0ux8qe0" path="res://assets/audio/generated/wav/ricochet_06.wav" id="7_oab1d"]
+[ext_resource type="AudioStream" uid="uid://bfupm837jbg42" path="res://assets/audio/generated/wav/anchor_01.wav" id="8_r54jx"]
+[ext_resource type="AudioStream" uid="uid://qr35jvvtsgvg" path="res://assets/audio/generated/wav/anchor_02.wav" id="9_co6pc"]
+[ext_resource type="AudioStream" uid="uid://brv025kjb1mos" path="res://assets/audio/generated/wav/anchor_03.wav" id="10_acobd"]
+[ext_resource type="AudioStream" uid="uid://binrgaovi02k4" path="res://assets/audio/generated/wav/anchor_04.wav" id="11_srwqm"]
+[ext_resource type="AudioStream" uid="uid://brkx5dx4o88t" path="res://assets/audio/generated/wav/orb_throw_01.wav" id="12_3fg8v"]
+[ext_resource type="AudioStream" uid="uid://yat5ia0ripkc" path="res://assets/audio/generated/wav/orb_recall_01.wav" id="13_4lygr"]
+[ext_resource type="AudioStream" uid="uid://b8c4qfktnftbc" path="res://assets/audio/generated/wav/orb_throw_02.wav" id="13_oab1d"]
+[ext_resource type="AudioStream" uid="uid://cmta1ly8c245q" path="res://assets/audio/generated/wav/orb_throw_03.wav" id="14_r54jx"]
+[ext_resource type="AudioStream" uid="uid://c3u68qhfamoci" path="res://assets/audio/generated/wav/orb_throw_04.wav" id="15_co6pc"]
+[ext_resource type="AudioStream" uid="uid://dvy58ft572h16" path="res://assets/audio/generated/wav/orb_recall_02.wav" id="17_acobd"]
+[ext_resource type="AudioStream" uid="uid://dtt6q1fqd4hrw" path="res://assets/audio/generated/wav/orb_recall_03.wav" id="18_srwqm"]
+[ext_resource type="AudioStream" uid="uid://b6kg1or7cbumy" path="res://assets/audio/generated/wav/orb_recall_04.wav" id="19_wx67o"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_bd2q5"]
 radius = 0.15
@@ -17,6 +35,36 @@ radius = 0.15
 height = 0.3
 radial_segments = 16
 rings = 8
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_m03w0"]
+streams_count = 6
+stream_0/stream = ExtResource("2_nxrem")
+stream_1/stream = ExtResource("3_b0a2p")
+stream_2/stream = ExtResource("4_3fg8v")
+stream_3/stream = ExtResource("5_4lygr")
+stream_4/stream = ExtResource("6_p1ubs")
+stream_5/stream = ExtResource("7_oab1d")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_46hin"]
+streams_count = 4
+stream_0/stream = ExtResource("8_r54jx")
+stream_1/stream = ExtResource("9_co6pc")
+stream_2/stream = ExtResource("10_acobd")
+stream_3/stream = ExtResource("11_srwqm")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_3fg8v"]
+streams_count = 4
+stream_0/stream = ExtResource("12_3fg8v")
+stream_1/stream = ExtResource("13_oab1d")
+stream_2/stream = ExtResource("14_r54jx")
+stream_3/stream = ExtResource("15_co6pc")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_acobd"]
+streams_count = 4
+stream_0/stream = ExtResource("13_4lygr")
+stream_1/stream = ExtResource("17_acobd")
+stream_2/stream = ExtResource("18_srwqm")
+stream_3/stream = ExtResource("19_wx67o")
 
 [node name="Orb" type="CharacterBody3D" unique_id=1456289588]
 collision_layer = 0
@@ -35,3 +83,19 @@ light_energy = 2.5
 shadow_enabled = true
 omni_range = 10.0
 omni_attenuation = 1.5
+
+[node name="Audio" type="Node" parent="." unique_id=1265389090]
+
+[node name="Ricochet" type="AudioStreamPlayer3D" parent="Audio" unique_id=997984527]
+stream = SubResource("AudioStreamRandomizer_m03w0")
+
+[node name="Anchor" type="AudioStreamPlayer3D" parent="Audio" unique_id=1608814151]
+stream = SubResource("AudioStreamRandomizer_46hin")
+
+[node name="Throw" type="AudioStreamPlayer" parent="Audio" unique_id=99887402]
+stream = SubResource("AudioStreamRandomizer_3fg8v")
+bus = &"SFX"
+
+[node name="Recall" type="AudioStreamPlayer" parent="Audio" unique_id=863785301]
+stream = SubResource("AudioStreamRandomizer_acobd")
+bus = &"SFX"

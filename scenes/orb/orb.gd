@@ -34,6 +34,11 @@ enum State {
 @export var bob_amount: float = 0.025
 @export var bob_frequency: float = 10.0
 
+@onready var ricochet_sound: AudioStreamPlayer3D = $Audio/Ricochet
+@onready var anchor_sound: AudioStreamPlayer3D = $Audio/Anchor
+@onready var throw_sound: AudioStreamPlayer = $Audio/Throw
+@onready var recall_sound: AudioStreamPlayer = $Audio/Recall
+
 var sway_target: Vector3 = Vector3.ZERO
 var sway_offset: Vector3 = Vector3.ZERO
 var bob_time: float = 0.0
@@ -164,6 +169,8 @@ func throw_orb(camera: Camera3D) -> void:
 
 	state = State.FLYING
 	reset_physics_interpolation()
+	
+	throw_sound.play()
 
 
 func update_flight(delta: float) -> void:
@@ -213,6 +220,8 @@ func update_flight(delta: float) -> void:
 		velocity = velocity.bounce(normal)
 		motion = collision.get_remainder().bounce(normal)
 
+		ricochet_sound.play()
+
 
 func recall() -> void:
 	state = State.RETURNING
@@ -220,6 +229,8 @@ func recall() -> void:
 	recall_time = 0.0
 	velocity = Vector3.ZERO
 	collision_mask = 0
+	
+	recall_sound.play()
 
 
 func update_recall(delta: float) -> void:
@@ -301,6 +312,8 @@ func anchor() -> void:
 	state = State.ANCHORED
 	velocity = Vector3.ZERO
 	flight_time = 0.0
+	
+	anchor_sound.play()
 
 
 func update_anchor() -> void:

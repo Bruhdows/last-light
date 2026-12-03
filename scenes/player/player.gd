@@ -73,6 +73,14 @@ extends CharacterBody3D
 @export var view_bob_horizontal: float = 0.025
 @export var view_bob_smoothing: float = 12.0
 
+@export_group("Audio")
+@export var slide_volume_db: float = -24.0
+@export var slide_audio_fade_in: float = 0.08
+@export var slide_audio_fade_out: float = 0.18
+@export var footstep_distance: float = 1.8
+@export var footstep_min_speed: float = 1.5
+@export var landing_min_speed: float = 5.0
+
 @onready var orb_origin: Marker3D = $Head/Camera3D/OrbOrigin
 @onready var orb: LightOrb = $Head/Camera3D/OrbOrigin/Orb
 @onready var grapple_tether: GrappleTether = $GrappleTether
@@ -82,6 +90,13 @@ extends CharacterBody3D
 @onready var camera: Camera3D = $Head/Camera3D
 @onready var camera_rest_position: Vector3 = camera.position
 @onready var head_rest_y: float = head.position.y
+
+@onready var dash_sound: AudioStreamPlayer = $Audio/Dash
+@onready var slide_sound: AudioStreamPlayer = $Audio/Slide
+@onready var grapple_sound: AudioStreamPlayer = $Audio/Grapple
+@onready var rebound_sound: AudioStreamPlayer = $Audio/Rebound
+@onready var footstep_sound: AudioStreamPlayer = $Audio/Footsteps
+@onready var landing_sound: AudioStreamPlayer = $Audio/Landing
 
 var dash_time_left: float = 0.0
 var dash_cooldown_left: float = 0.0
@@ -106,6 +121,10 @@ var movement_camera_offset: Vector3 = Vector3.ZERO
 var view_bob_time: float = 0.0
 var view_bob_strength: float = 0.0
 var view_bob_offset: Vector3 = Vector3.ZERO
+
+var slide_audio_gain: float = 0.0
+
+var footstep_progress: float = 0.0
 
 
 # lifecycle and input
@@ -206,7 +225,12 @@ func _physics_process(delta: float) -> void:
 			if jumping:
 				velocity.y = jump_velocity
 
+	var impact_speed := maxf(-velocity.y, 0.0)
+
 	move_and_slide()
+
+	update_landing(grounded, impact_speed)
+	update_footsteps(delta, dashing)
 
 	if dashing:
 		if dash_hit_wall():
@@ -241,6 +265,7 @@ func _process(delta: float) -> void:
 	update_camera(delta)
 	update_view_bob(delta)
 	update_grapple_tether()
+	update_slide_audio(delta)
 
 
 # movement
@@ -378,6 +403,8 @@ func start_dash(direction: Vector3) -> void:
 	dash_roll_direction = dash_direction.dot(
 		global_transform.basis.x
 	)
+	
+	dash_sound.play()
 
 
 func end_dash() -> void:
@@ -455,6 +482,8 @@ func start_grapple() -> void:
 		0.0 if Input.is_action_pressed("grapple")
 		else grapple_tap_duration
 	)
+	
+	grapple_sound.play()
 
 
 func end_grapple() -> void:
@@ -584,6 +613,8 @@ func try_rebound() -> bool:
 
 	end_grapple()
 	orb.rebound(-normal)
+
+	rebound_sound.play()
 
 	return true
 
@@ -779,3 +810,100 @@ func update_crosshair() -> void:
 		rebound_available,
 		is_grappling
 	)
+
+
+
+func update_slide_audio(delta: float) -> void:
+	var speed := get_horizontal_velocity().length()
+	var target_gain := 0.0
+
+	# adjust slide volume based on movement speed
+	if is_sliding:
+		target_gain = clampf(
+			speed / slide_start_speed,
+			0.0,
+			1.0
+		)
+
+	var fade_duration := (
+		slide_audio_fade_in if target_gain > slide_audio_gain
+		else slide_audio_fade_out
+	)
+
+	slide_audio_gain = move_toward(
+		slide_audio_gain,
+		target_gain,
+		delta / maxf(fade_duration, 0.001)
+	)
+
+	# fade in and out without restarting the sound
+	slide_sound.volume_db = (
+		slide_volume_db
+		+ linear_to_db(maxf(slide_audio_gain, 0.0001))
+	)
+
+	if slide_audio_gain > 0.001:
+		if not slide_sound.playing:
+			slide_sound.play()
+	elif slide_sound.playing:
+		slide_sound.stop()
+
+
+func update_footsteps(delta: float, dashing: bool) -> void:
+	# prevent footsteps during movement abilities
+	if (
+		not is_on_floor()
+		or is_sliding
+		or is_grappling
+		or dashing
+	):
+		footstep_progress = 0.0
+		return
+
+	var real_velocity := get_real_velocity()
+
+	var speed := Vector2(
+		real_velocity.x,
+		real_velocity.z
+	).length()
+
+	if speed < footstep_min_speed:
+		footstep_progress = 0.0
+		return
+
+	# synchronize footsteps with distance travelled
+	footstep_progress += speed * delta
+
+	if footstep_progress >= footstep_distance:
+		footstep_progress = fmod(
+			footstep_progress,
+			footstep_distance
+		)
+
+		footstep_sound.play()
+
+
+func update_landing(
+	was_grounded: bool,
+	impact_speed: float
+) -> void:
+	if was_grounded or not is_on_floor():
+		return
+
+	if impact_speed < landing_min_speed:
+		return
+
+	# make harder landings sound heavier
+	var strength := clampf(
+		(impact_speed - landing_min_speed) / 20.0,
+		0.0,
+		1.0
+	)
+
+	landing_sound.volume_db = lerpf(
+		-10.0,
+		0.0,
+		strength
+	)
+
+	landing_sound.play()
