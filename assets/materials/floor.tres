@@ -1,9 +1,11 @@
 [gd_resource type="StandardMaterial3D" format=3 uid="uid://b1ape7h1v6ye7"]
 
-[ext_resource type="Texture2D" uid="uid://7vedkw2gipyb" path="res://assets/textures/kenney_temp/PNG/Orange/texture_02.png" id="1_7nsbm"]
+[ext_resource type="Texture2D" uid="uid://sjut3wf6e6f0" path="res://assets/textures/kenney_prototype-textures/PNG/Dark/texture_02.png" id="1_7nsbm"]
 
 [resource]
 albedo_texture = ExtResource("1_7nsbm")
+metallic = 0.1
+roughness = 0.9
 uv1_triplanar = true
 uv1_world_triplanar = true
 texture_filter = 2

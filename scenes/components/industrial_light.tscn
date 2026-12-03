@@ -1,0 +1,31 @@
+[gd_scene format=3 uid="uid://da0q4fec8ttww"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_m03w0"]
+albedo_color = Color(0.1882353, 0.23137255, 0.26666668, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_46hin"]
+material = SubResource("StandardMaterial3D_m03w0")
+size = Vector3(2.2, 0.3, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ofow2"]
+shading_mode = 0
+albedo_color = Color(0.7372549, 0.9019608, 0.8980392, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_w2j00"]
+material = SubResource("StandardMaterial3D_ofow2")
+size = Vector3(1.9, 0.12, 0.05)
+
+[node name="IndustrialLight" type="Node3D" unique_id=827433454]
+
+[node name="Housing" type="MeshInstance3D" parent="." unique_id=1066500745]
+mesh = SubResource("BoxMesh_46hin")
+
+[node name="LightStrip" type="MeshInstance3D" parent="." unique_id=778521315]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.12)
+mesh = SubResource("BoxMesh_w2j00")
+
+[node name="OmniLight3D" type="OmniLight3D" parent="." unique_id=120002876]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.4)
+light_color = Color(0.7372549, 0.9019608, 0.8980392, 1)
+light_energy = 2.0
+omni_range = 10.0
