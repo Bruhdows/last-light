@@ -7,8 +7,8 @@ signal activated
 @export_group("Appearance")
 @export var inactive_color: Color = Color("#ad7438")
 @export var active_color: Color = Color("#35ebd9")
-@export var inactive_emission: float = 0.6
-@export var active_emission: float = 3.5
+@export var inactive_emission: float = 0.3
+@export var active_emission: float = 1.2
 
 @onready var mesh: MeshInstance3D = $MeshInstance3D
 

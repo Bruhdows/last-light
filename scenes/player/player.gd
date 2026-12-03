@@ -55,6 +55,13 @@ extends CharacterBody3D
 @export var camera_tilt: float = 2.5
 @export var camera_smoothing: float = 12.0
 
+@export_group("View Bobbing")
+@export var view_bob_enabled: bool = true
+@export var view_bob_frequency: float = 12.0
+@export var view_bob_vertical: float = 0.045
+@export var view_bob_horizontal: float = 0.025
+@export var view_bob_smoothing: float = 12.0
+
 @onready var orb_origin: Marker3D = $Head/Camera3D/OrbOrigin
 @onready var orb: LightOrb = $Head/Camera3D/OrbOrigin/Orb
 @onready var grapple_tether: GrappleTether = $GrappleTether
@@ -62,6 +69,7 @@ extends CharacterBody3D
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
+@onready var camera_rest_position: Vector3 = camera.position
 @onready var head_rest_y: float = head.position.y
 
 var dash_time_left: float = 0.0
@@ -79,6 +87,10 @@ var rebound_used: bool = false
 var grapple_buffer_left: float = 0.0
 var rebound_buffer_left: float = 0.0
 var grapple_release_grace_left: float = 0.0
+
+var view_bob_time: float = 0.0
+var view_bob_strength: float = 0.0
+var view_bob_offset: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
@@ -210,6 +222,7 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	update_camera(delta)
+	update_view_bob(delta)
 	update_grapple_tether()
 
 
@@ -640,3 +653,51 @@ func update_ability_buffers(delta: float) -> void:
 		and not rebound_used
 	):
 		rebound_buffer_left = rebound_buffer_duration
+
+
+
+func update_view_bob(delta: float) -> void:
+	var speed := get_horizontal_velocity().length()
+	var target_strength := 0.0
+
+	# only bob while moving along the ground
+	if (
+		view_bob_enabled
+		and is_on_floor()
+		and not is_sliding
+		and not is_grappling
+		and dash_time_left <= 0.0
+	):
+		target_strength = clampf(
+			speed / move_speed,
+			0.0,
+			1.0
+		)
+
+	var weight := 1.0 - exp(-view_bob_smoothing * delta)
+
+	# smoothly transition between movement states
+	view_bob_strength = lerpf(
+		view_bob_strength,
+		target_strength,
+		weight
+	)
+
+	view_bob_time += delta * view_bob_frequency * clampf(
+		speed / move_speed,
+		0.0,
+		1.5
+	)
+
+	var target_offset := Vector3(
+		sin(view_bob_time * 0.5) * view_bob_horizontal,
+		cos(view_bob_time) * view_bob_vertical,
+		0.0
+	) * view_bob_strength
+
+	view_bob_offset = view_bob_offset.lerp(
+		target_offset,
+		weight
+	)
+
+	camera.position = camera_rest_position + view_bob_offset
