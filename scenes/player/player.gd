@@ -1,4 +1,3 @@
-
 extends CharacterBody3D
 
 @export_group("Movement")
@@ -55,6 +54,18 @@ extends CharacterBody3D
 @export var camera_tilt: float = 2.5
 @export var camera_smoothing: float = 12.0
 
+@export_group("Camera Effects")
+@export var movement_effects_enabled: bool = true
+@export var dash_fov_boost: float = 14.0
+@export var dash_camera_roll: float = 8.0
+@export var dash_camera_kick: float = 0.12
+@export var dash_camera_attack: float = 35.0
+@export var dash_camera_recovery: float = 7.0
+@export var slide_fov_boost: float = 7.0
+@export var slide_camera_roll: float = 5.0
+@export var slide_camera_attack: float = 22.0
+@export var slide_camera_recovery: float = 9.0
+
 @export_group("View Bobbing")
 @export var view_bob_enabled: bool = true
 @export var view_bob_frequency: float = 12.0
@@ -88,10 +99,16 @@ var grapple_buffer_left: float = 0.0
 var rebound_buffer_left: float = 0.0
 var grapple_release_grace_left: float = 0.0
 
+var dash_camera_impulse: float = 0.0
+var dash_roll_direction: float = 0.0
+var movement_camera_offset: Vector3 = Vector3.ZERO
+
 var view_bob_time: float = 0.0
 var view_bob_strength: float = 0.0
 var view_bob_offset: Vector3 = Vector3.ZERO
 
+
+# lifecycle and input
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -209,11 +226,11 @@ func _physics_process(delta: float) -> void:
 	# restore grapple availability after returning to the ground
 	if is_on_floor() and not is_grappling:
 		grapple_used = false
-		
+
 	# restore rebound availability after landing
 	if is_on_floor() and not rebounding:
 		rebound_used = false
-		
+
 	update_crosshair()
 
 	if Input.is_action_just_pressed("restart"):
@@ -225,6 +242,8 @@ func _process(delta: float) -> void:
 	update_view_bob(delta)
 	update_grapple_tether()
 
+
+# movement
 
 func move_ground(direction: Vector3, delta: float) -> void:
 	var horizontal := get_horizontal_velocity()
@@ -281,6 +300,17 @@ func apply_friction(delta: float) -> void:
 	)
 
 
+func get_horizontal_velocity() -> Vector3:
+	return Vector3(velocity.x, 0.0, velocity.z)
+
+
+func set_horizontal_velocity(horizontal: Vector3) -> void:
+	velocity.x = horizontal.x
+	velocity.z = horizontal.z
+
+
+# sliding
+
 func update_slide_state(grounded: bool, jumping: bool) -> void:
 	if not grounded or jumping or not Input.is_action_pressed("slide"):
 		is_sliding = false
@@ -328,6 +358,8 @@ func move_slide(direction: Vector3, delta: float) -> void:
 	set_horizontal_velocity(horizontal)
 
 
+# dashing
+
 func start_dash(direction: Vector3) -> void:
 	if direction.is_zero_approx():
 		direction = -global_transform.basis.z
@@ -340,6 +372,12 @@ func start_dash(direction: Vector3) -> void:
 
 	dash_time_left = dash_duration
 	dash_cooldown_left = dash_cooldown
+
+	# trigger a camera impulse independently of movement speed
+	dash_camera_impulse = 1.0
+	dash_roll_direction = dash_direction.dot(
+		global_transform.basis.x
+	)
 
 
 func end_dash() -> void:
@@ -361,59 +399,7 @@ func dash_hit_wall() -> bool:
 	return false
 
 
-func update_camera(delta: float) -> void:
-	var speed := get_horizontal_velocity().length()
-
-	# increase FOV with horizontal speed
-	var speed_factor := clampf(
-		(speed - move_speed) / maxf(dash_speed - move_speed, 0.01),
-		0.0,
-		1.0
-	)
-
-	var target_fov := lerpf(
-		base_fov,
-		max_fov,
-		speed_factor
-	)
-
-	camera.fov = lerpf(
-		camera.fov,
-		target_fov,
-		1.0 - exp(-fov_smoothing * delta)
-	)
-
-	# slight camera roll when strafing
-	var strafe := Input.get_axis("move_left", "move_right")
-	var target_tilt := deg_to_rad(-strafe * camera_tilt)
-
-	camera.rotation.z = lerpf(
-		camera.rotation.z,
-		target_tilt,
-		1.0 - exp(-camera_smoothing * delta)
-	)
-
-	# lower the camera during slides
-	var target_height := head_rest_y
-
-	if is_sliding:
-		target_height -= slide_camera_drop
-
-	head.position.y = lerpf(
-		head.position.y,
-		target_height,
-		1.0 - exp(-camera_smoothing * delta)
-	)
-
-
-func get_horizontal_velocity() -> Vector3:
-	return Vector3(velocity.x, 0.0, velocity.z)
-
-
-func set_horizontal_velocity(horizontal: Vector3) -> void:
-	velocity.x = horizontal.x
-	velocity.z = horizontal.z
-
+# grappling
 
 func update_grapple_state(dashing: bool, delta: float) -> void:
 	if is_grappling:
@@ -556,6 +542,8 @@ func update_grapple_tether() -> void:
 	)
 
 
+# rebound
+
 func can_rebound() -> bool:
 	if rebound_used or not orb.can_grapple():
 		return false
@@ -598,27 +586,9 @@ func try_rebound() -> bool:
 	orb.rebound(-normal)
 
 	return true
-	
-func update_crosshair() -> void:
-	var dashing := dash_time_left > 0.0
 
-	var grapple_available := (
-		not dashing
-		and not grapple_used
-		and can_grapple()
-	)
 
-	var rebound_available := (
-		not dashing
-		and can_rebound()
-	)
-
-	crosshair.set_abilities(
-		grapple_available,
-		rebound_available,
-		is_grappling
-	)
-
+# input buffering
 
 func update_ability_buffers(delta: float) -> void:
 	grapple_buffer_left = maxf(
@@ -654,6 +624,89 @@ func update_ability_buffers(delta: float) -> void:
 	):
 		rebound_buffer_left = rebound_buffer_duration
 
+
+# camera and hud
+
+func update_camera(delta: float) -> void:
+	var speed := get_horizontal_velocity().length()
+	var dashing := dash_time_left > 0.0
+
+	# increase FOV with horizontal speed
+	var speed_factor := clampf(
+		(speed - move_speed) / maxf(dash_speed - move_speed, 0.01),
+		0.0,
+		1.0
+	)
+
+	var target_fov := lerpf(base_fov, max_fov, speed_factor)
+	var fov_response := fov_smoothing
+
+	# slight camera roll when strafing
+	var strafe := Input.get_axis("move_left", "move_right")
+	var target_tilt := -strafe * camera_tilt
+	var tilt_response := camera_smoothing
+	var target_offset := Vector3.ZERO
+
+	if movement_effects_enabled:
+		# emphasize the speed and posture of sliding
+		if is_sliding:
+			target_fov += slide_fov_boost
+			target_tilt += slide_camera_roll
+			fov_response = slide_camera_attack
+			tilt_response = slide_camera_attack
+
+		# apply a sharp camera impulse during dashes
+		if dash_camera_impulse > 0.001:
+			target_fov += dash_fov_boost * dash_camera_impulse
+			target_tilt -= (
+				dash_roll_direction
+				* dash_camera_roll
+				* dash_camera_impulse
+			)
+			target_offset.z = dash_camera_kick * dash_camera_impulse
+			fov_response = dash_camera_attack
+			tilt_response = dash_camera_attack
+
+	camera.fov = lerpf(
+		camera.fov,
+		target_fov,
+		1.0 - exp(-fov_response * delta)
+	)
+
+	camera.rotation.z = lerpf(
+		camera.rotation.z,
+		deg_to_rad(target_tilt),
+		1.0 - exp(-tilt_response * delta)
+	)
+
+	# lower the camera during slides
+	var target_height := head_rest_y
+	var height_response := camera_smoothing
+
+	if is_sliding:
+		target_height -= slide_camera_drop
+
+	if movement_effects_enabled:
+		height_response = (
+			slide_camera_attack if is_sliding
+			else slide_camera_recovery
+		)
+
+	head.position.y = lerpf(
+		head.position.y,
+		target_height,
+		1.0 - exp(-height_response * delta)
+	)
+
+	# smooth the positional camera kick
+	movement_camera_offset = movement_camera_offset.lerp(
+		target_offset,
+		1.0 - exp(-dash_camera_attack * delta)
+	)
+
+	# gradually recover after the dash ends
+	if not dashing:
+		dash_camera_impulse *= exp(-dash_camera_recovery * delta)
 
 
 func update_view_bob(delta: float) -> void:
@@ -700,4 +753,29 @@ func update_view_bob(delta: float) -> void:
 		weight
 	)
 
-	camera.position = camera_rest_position + view_bob_offset
+	camera.position = (
+		camera_rest_position
+		+ view_bob_offset
+		+ movement_camera_offset
+	)
+
+
+func update_crosshair() -> void:
+	var dashing := dash_time_left > 0.0
+
+	var grapple_available := (
+		not dashing
+		and not grapple_used
+		and can_grapple()
+	)
+
+	var rebound_available := (
+		not dashing
+		and can_rebound()
+	)
+
+	crosshair.set_abilities(
+		grapple_available,
+		rebound_available,
+		is_grappling
+	)
