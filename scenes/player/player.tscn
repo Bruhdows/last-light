@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://cs2sgsfk2nwgg" path="res://scenes/player/player.gd" id="1_8afob"]
 [ext_resource type="PackedScene" uid="uid://cy1edy60qy4hr" path="res://scenes/orb/orb.tscn" id="2_dovo2"]
 [ext_resource type="PackedScene" uid="uid://dc18rdk8wkd27" path="res://scenes/components/grapple_tether.tscn" id="3_gmlin"]
+[ext_resource type="PackedScene" uid="uid://cagb4ft5b7h4l" path="res://scenes/player/hud.tscn" id="4_lvxji"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_46hin"]
 radius = 0.35
@@ -28,3 +29,5 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35, -0.25, -0.65)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.35, -0.39999998, 0.65)
 
 [node name="GrappleTether" parent="." unique_id=1628547740 instance=ExtResource("3_gmlin")]
+
+[node name="HUD" parent="." unique_id=280105204 instance=ExtResource("4_lvxji")]

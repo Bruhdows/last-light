@@ -47,6 +47,7 @@ extends CharacterBody3D
 @onready var orb_origin: Marker3D = $Head/Camera3D/OrbOrigin
 @onready var orb: LightOrb = $Head/Camera3D/OrbOrigin/Orb
 @onready var grapple_tether: GrappleTether = $GrappleTether
+@onready var crosshair: Crosshair = $HUD/Crosshair
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
@@ -178,6 +179,8 @@ func _physics_process(delta: float) -> void:
 	# restore rebound availability after landing
 	if is_on_floor() and not rebounding:
 		rebound_used = false
+		
+	update_crosshair()
 
 	if Input.is_action_just_pressed("restart"):
 		get_tree().reload_current_scene()
@@ -521,3 +524,23 @@ func try_rebound() -> bool:
 	orb.rebound(-normal)
 
 	return true
+	
+func update_crosshair() -> void:
+	var dashing := dash_time_left > 0.0
+
+	var grapple_available := (
+		not dashing
+		and not grapple_used
+		and can_grapple()
+	)
+
+	var rebound_available := (
+		not dashing
+		and can_rebound()
+	)
+
+	crosshair.set_abilities(
+		grapple_available,
+		rebound_available,
+		is_grappling
+	)
