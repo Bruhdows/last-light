@@ -23,6 +23,13 @@ extends CharacterBody3D
 @export var slide_steering: float = 8.0
 @export var slide_camera_drop: float = 0.55
 
+@export_group("Grapple")
+@export var grapple_speed: float = 28.0
+@export var grapple_acceleration: float = 65.0
+@export var grapple_min_distance: float = 3.0
+@export var grapple_max_distance: float = 35.0
+@export var grapple_duration: float = 0.65
+
 @export_group("Camera")
 @export var mouse_sensitivity: float = 0.002
 @export var base_fov: float = 95.0
@@ -43,6 +50,10 @@ var dash_cooldown_left: float = 0.0
 var dash_direction: Vector3 = Vector3.ZERO
 
 var is_sliding: bool = false
+
+var is_grappling: bool = false
+var grapple_used: bool = false
+var grapple_time_left: float = 0.0
 
 
 func _ready() -> void:
@@ -72,7 +83,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				deg_to_rad(-89.0),
 				deg_to_rad(89.0)
 			)
-			
+
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		if event.is_action_pressed("orb_throw"):
 			orb.toggle(camera)
@@ -103,24 +114,30 @@ func _physics_process(delta: float) -> void:
 
 	var dashing := dash_time_left > 0.0
 
+	update_grapple_state(dashing, delta)
+
 	if not dashing:
 		if not grounded:
 			velocity.y -= gravity * delta
 
-		update_slide_state(grounded, jumping)
-
-		if is_sliding:
-			move_slide(wish_dir, delta)
-		elif grounded and not jumping:
-			if wish_dir.is_zero_approx():
-				apply_friction(delta)
-			else:
-				move_ground(wish_dir, delta)
+		if is_grappling:
+			is_sliding = false
+			move_grapple(delta)
 		else:
-			move_air(wish_dir, delta)
+			update_slide_state(grounded, jumping)
 
-		if jumping:
-			velocity.y = jump_velocity
+			if is_sliding:
+				move_slide(wish_dir, delta)
+			elif grounded and not jumping:
+				if wish_dir.is_zero_approx():
+					apply_friction(delta)
+				else:
+					move_ground(wish_dir, delta)
+			else:
+				move_air(wish_dir, delta)
+
+			if jumping:
+				velocity.y = jump_velocity
 
 	move_and_slide()
 
@@ -138,6 +155,10 @@ func _physics_process(delta: float) -> void:
 
 			if dash_time_left <= 0.0:
 				end_dash()
+
+	# restore grapple availability after returning to the ground
+	if is_on_floor() and not is_grappling:
+		grapple_used = false
 
 	if Input.is_action_just_pressed("restart"):
 		get_tree().reload_current_scene()
@@ -334,3 +355,90 @@ func get_horizontal_velocity() -> Vector3:
 func set_horizontal_velocity(horizontal: Vector3) -> void:
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
+
+
+func update_grapple_state(dashing: bool, delta: float) -> void:
+	if is_grappling:
+		grapple_time_left = maxf(
+			grapple_time_left - delta,
+			0.0
+		)
+
+		# detach when the player reaches the orb or loses connection
+		if (
+			dashing
+			or not Input.is_action_pressed("grapple")
+			or not can_grapple()
+			or grapple_time_left <= 0.0
+		):
+			end_grapple()
+
+		return
+
+	# prevent repeated grappling while airborne
+	if dashing or grapple_used:
+		return
+
+	# require a new button press to initiate a grapple
+	if Input.is_action_just_pressed("grapple") and can_grapple():
+		start_grapple()
+
+
+func start_grapple() -> void:
+	is_grappling = true
+	grapple_used = true
+	grapple_time_left = grapple_duration
+	is_sliding = false
+
+
+func end_grapple() -> void:
+	is_grappling = false
+	grapple_time_left = 0.0
+
+
+func can_grapple() -> bool:
+	if not orb.can_grapple():
+		return false
+
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return false
+
+	var distance := global_position.distance_to(orb.global_position)
+
+	if distance <= grapple_min_distance:
+		return false
+
+	if distance > grapple_max_distance:
+		return false
+
+	# prevent grappling through walls
+	var query := PhysicsRayQueryParameters3D.create(
+		camera.global_position,
+		orb.global_position,
+		orb.flight_collision_mask,
+		[get_rid(), orb.get_rid()]
+	)
+
+	var result := get_world_3d().direct_space_state.intersect_ray(query)
+
+	return result.is_empty()
+
+
+func move_grapple(delta: float) -> void:
+	var direction := global_position.direction_to(
+		orb.global_position
+	)
+
+	# preserve existing momentum when moving above grapple speed
+	var target_speed := maxf(
+		velocity.length(),
+		grapple_speed
+	)
+
+	var target := direction * target_speed
+
+	# gradually accelerate towards the orb
+	velocity = velocity.move_toward(
+		target,
+		grapple_acceleration * delta
+	)

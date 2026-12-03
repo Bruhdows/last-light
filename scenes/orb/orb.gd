@@ -239,3 +239,6 @@ func catch_orb() -> void:
 	transform = Transform3D.IDENTITY
 
 	reset_physics_interpolation()
+
+func can_grapple() -> bool:
+	return state == State.FLYING
