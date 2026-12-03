@@ -30,6 +30,12 @@ extends CharacterBody3D
 @export var grapple_max_distance: float = 35.0
 @export var grapple_duration: float = 0.65
 
+@export_group("Rebound")
+@export var rebound_range: float = 5.0
+@export var rebound_speed: float = 26.0
+@export var rebound_max_speed: float = 34.0
+@export var rebound_multiplier: float = 1.1
+
 @export_group("Camera")
 @export var mouse_sensitivity: float = 0.002
 @export var base_fov: float = 95.0
@@ -51,10 +57,12 @@ var dash_cooldown_left: float = 0.0
 var dash_direction: Vector3 = Vector3.ZERO
 
 var is_sliding: bool = false
-
 var is_grappling: bool = false
+
 var grapple_used: bool = false
 var grapple_time_left: float = 0.0
+
+var rebound_used: bool = false
 
 
 func _ready() -> void:
@@ -117,7 +125,13 @@ func _physics_process(delta: float) -> void:
 
 	update_grapple_state(dashing, delta)
 
-	if not dashing:
+	var rebounding := (
+		not dashing
+		and Input.is_action_just_pressed("rebound")
+		and try_rebound()
+	)
+
+	if not dashing and not rebounding:
 		if not grounded:
 			velocity.y -= gravity * delta
 
@@ -160,6 +174,10 @@ func _physics_process(delta: float) -> void:
 	# restore grapple availability after returning to the ground
 	if is_on_floor() and not is_grappling:
 		grapple_used = false
+		
+	# restore rebound availability after landing
+	if is_on_floor() and not rebounding:
+		rebound_used = false
 
 	if Input.is_action_just_pressed("restart"):
 		get_tree().reload_current_scene()
@@ -414,6 +432,10 @@ func can_grapple() -> bool:
 	if distance > grapple_max_distance:
 		return false
 
+	return has_orb_line_of_sight()
+
+
+func has_orb_line_of_sight() -> bool:
 	# prevent grappling through walls
 	var query := PhysicsRayQueryParameters3D.create(
 		camera.global_position,
@@ -455,3 +477,47 @@ func update_grapple_tether() -> void:
 		orb_origin.global_position,
 		orb.global_position
 	)
+
+
+func can_rebound() -> bool:
+	if rebound_used or not orb.can_grapple():
+		return false
+
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return false
+
+	var distance := global_position.distance_to(orb.global_position)
+
+	if distance > rebound_range or distance < 0.1:
+		return false
+
+	return has_orb_line_of_sight()
+
+
+func try_rebound() -> bool:
+	if not can_rebound():
+		return false
+
+	var normal := orb.global_position.direction_to(global_position)
+	var outward_speed := velocity.dot(normal)
+
+	# preserve momentum parallel to the rebound surface
+	var tangent := velocity - normal * outward_speed
+
+	# reward approaching the orb at high speed
+	var launch_speed := maxf(
+		rebound_speed,
+		-outward_speed * rebound_multiplier
+	)
+
+	velocity = (
+		tangent + normal * launch_speed
+	).limit_length(rebound_max_speed)
+
+	rebound_used = true
+	is_sliding = false
+
+	end_grapple()
+	orb.recall()
+
+	return true
