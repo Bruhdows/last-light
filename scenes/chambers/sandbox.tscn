@@ -1,0 +1,54 @@
+[gd_scene format=3 uid="uid://coe6vancdjgvk"]
+
+[ext_resource type="Material" uid="uid://b1ape7h1v6ye7" path="res://assets/materials/floor.tres" id="1_g4an6"]
+[ext_resource type="PackedScene" uid="uid://caoc3ehgripml" path="res://scenes/player/player.tscn" id="1_uc5sy"]
+[ext_resource type="Material" uid="uid://b7klhd6x5mkxu" path="res://assets/materials/wall.tres" id="2_f3uuk"]
+
+[sub_resource type="Environment" id="Environment_46hin"]
+ambient_light_source = 2
+ambient_light_color = Color(0.6431373, 0.70980394, 0.8117647, 1)
+ambient_light_energy = 0.4
+
+[node name="Sandbox" type="Node3D" unique_id=791282286]
+
+[node name="Floor" type="CSGBox3D" parent="." unique_id=32280630]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+use_collision = true
+size = Vector3(30, 1, 30)
+material = ExtResource("1_g4an6")
+
+[node name="WallNorth" type="CSGBox3D" parent="." unique_id=2040520848]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, -15)
+use_collision = true
+size = Vector3(29, 10, 1)
+material = ExtResource("2_f3uuk")
+
+[node name="WallSouth" type="CSGBox3D" parent="." unique_id=2027394394]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 15)
+use_collision = true
+size = Vector3(29, 10, 1)
+material = ExtResource("2_f3uuk")
+
+[node name="WallEast" type="CSGBox3D" parent="." unique_id=2117301279]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 4, 0)
+use_collision = true
+size = Vector3(1, 10, 29)
+material = ExtResource("2_f3uuk")
+
+[node name="WallWest" type="CSGBox3D" parent="." unique_id=544248432]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 4, 0)
+material_override = ExtResource("2_f3uuk")
+use_collision = true
+size = Vector3(1, 10, 29)
+material = ExtResource("2_f3uuk")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1302517756]
+transform = Transform3D(0.8660254, 0.38302222, -0.32139382, 0, 0.64278764, 0.76604444, 0.5, -0.66341394, 0.5566704, 0, 0, 0)
+light_color = Color(1, 0.9411765, 0.8392157, 1)
+shadow_enabled = true
+
+[node name="Player" parent="." unique_id=339544943 instance=ExtResource("1_uc5sy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1171755395]
+environment = SubResource("Environment_46hin")
