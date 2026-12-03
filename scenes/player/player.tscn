@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://caoc3ehgripml"]
 
 [ext_resource type="Script" uid="uid://cs2sgsfk2nwgg" path="res://scenes/player/player.gd" id="1_8afob"]
+[ext_resource type="PackedScene" uid="uid://cy1edy60qy4hr" path="res://scenes/orb/orb.tscn" id="2_dovo2"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_46hin"]
 radius = 0.35
@@ -19,5 +20,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
 current = true
 fov = 95.0
 
-[node name="OrbOrigin" type="Marker3D" parent="Head" unique_id=1854103563]
+[node name="OrbOrigin" type="Marker3D" parent="Head/Camera3D" unique_id=1854103563]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35, -0.25, -0.65)
+
+[node name="Orb" parent="." unique_id=1456289588 instance=ExtResource("2_dovo2")]

@@ -31,6 +31,9 @@ extends CharacterBody3D
 @export var camera_tilt: float = 2.5
 @export var camera_smoothing: float = 12.0
 
+@onready var orb_origin: Marker3D = $Head/Camera3D/OrbOrigin
+@onready var orb: LightOrb = $Orb
+
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
 @onready var head_rest_y: float = head.position.y
@@ -45,6 +48,7 @@ var is_sliding: bool = false
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	camera.fov = base_fov
+	orb.setup(self, orb_origin)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -68,6 +72,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				deg_to_rad(-89.0),
 				deg_to_rad(89.0)
 			)
+			
+	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if event.is_action_pressed("orb_throw"):
+			orb.toggle(camera)
 
 
 func _physics_process(delta: float) -> void:
