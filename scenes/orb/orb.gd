@@ -170,29 +170,29 @@ func toggle(camera: Camera3D) -> void:
 
 
 func can_throw(camera: Camera3D) -> bool:
-# prevent spawning the orb inside world geometry
-var query := PhysicsShapeQueryParameters3D.new()
+	# prevent spawning the orb inside world geometry
+	var query := PhysicsShapeQueryParameters3D.new()
 
-query.shape = $CollisionShape3D.shape
-query.transform = Transform3D(
-Basis.IDENTITY,
-camera.global_position
-)
+	query.shape = $CollisionShape3D.shape
+	query.transform = Transform3D(
+		Basis.IDENTITY,
+		camera.global_position
+	)
 
-query.collision_mask = flight_collision_mask
-query.exclude = [get_rid(), player_body.get_rid()]
-query.collide_with_areas = false
-query.collide_with_bodies = true
+	query.collision_mask = flight_collision_mask
+	query.exclude = [get_rid(), player_body.get_rid()]
+	query.collide_with_areas = false
+	query.collide_with_bodies = true
 
-return get_world_3d().direct_space_state.intersect_shape(
-query,
-1
-).is_empty()
+	return get_world_3d().direct_space_state.intersect_shape(
+		query,
+		1
+	).is_empty()
 
 
 func throw_orb(camera: Camera3D) -> void:
-if not can_throw(camera):
-return
+	if not can_throw(camera):
+		return
 
 	var direction := -camera.global_transform.basis.z
 
