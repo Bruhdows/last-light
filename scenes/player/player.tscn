@@ -3,8 +3,8 @@
 [ext_resource type="Script" uid="uid://cs2sgsfk2nwgg" path="res://scenes/player/player.gd" id="1_8afob"]
 [ext_resource type="PackedScene" uid="uid://cy1edy60qy4hr" path="res://scenes/orb/orb.tscn" id="2_dovo2"]
 [ext_resource type="Script" uid="uid://c4a81kbrfcjou" path="res://scenes/player/player_head.gd" id="2_iqsei"]
-[ext_resource type="PackedScene" uid="uid://dc18rdk8wkd27" path="res://scenes/components/grapple_tether.tscn" id="3_gmlin"]
-[ext_resource type="PackedScene" uid="uid://cagb4ft5b7h4l" path="res://scenes/player/hud.tscn" id="4_lvxji"]
+[ext_resource type="PackedScene" uid="uid://dc18rdk8wkd27" path="res://scenes/effects/grapple_tether.tscn" id="3_gmlin"]
+[ext_resource type="PackedScene" uid="uid://cagb4ft5b7h4l" path="res://scenes/ui/hud.tscn" id="4_lvxji"]
 [ext_resource type="AudioStream" uid="uid://3fxbhp24sb87" path="res://assets/audio/generated/wav/dash_01.wav" id="5_qek5x"]
 [ext_resource type="AudioStream" uid="uid://b8qea55q6wve2" path="res://assets/audio/generated/wav/dash_02.wav" id="6_lgqa7"]
 [ext_resource type="AudioStream" uid="uid://qv2gbq06ldy0" path="res://assets/audio/generated/wav/slide_loop_01.wav" id="6_qek5x"]
@@ -87,6 +87,7 @@ shader_parameter/radial_strength = 0.0
 shader_parameter/turn_blur = Vector2(0, 0)
 
 [node name="Player" type="CharacterBody3D" unique_id=339544943]
+collision_layer = 2
 script = ExtResource("1_8afob")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=476899106]

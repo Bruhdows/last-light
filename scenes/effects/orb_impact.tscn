@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://cdafsmbbyded0"]
 
-[ext_resource type="Script" uid="uid://ddinh8602pm4t" path="res://scenes/components/orb_impact.gd" id="1_d60g2"]
+[ext_resource type="Script" uid="uid://ddinh8602pm4t" path="res://scenes/effects/particle_one_shot.gd" id="1_d60g2"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_u3an3"]
 albedo_color = Color(0.20784314, 0.92156863, 0.8509804, 1)

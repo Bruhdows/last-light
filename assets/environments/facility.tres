@@ -1,0 +1,18 @@
+[gd_resource type="Environment" format=3]
+
+[resource]
+background_mode = 1
+background_color = Color(0.03137255, 0.047058824, 0.0627451, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.50980395, 0.6, 0.6862745, 1)
+ambient_light_energy = 0.08
+reflected_light_source = 1
+glow_enabled = true
+glow_intensity = 0.9
+glow_bloom = 0.05
+glow_hdr_threshold = 0.8
+fog_enabled = true
+fog_light_color = Color(0.043137256, 0.078431375, 0.101960786, 1)
+fog_light_energy = 0.5
+fog_density = 0.008
+fog_sky_affect = 0.0

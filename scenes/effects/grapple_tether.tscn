@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://dc18rdk8wkd27"]
 
-[ext_resource type="Script" uid="uid://dcbyecfkjtdma" path="res://scenes/components/grapple_tether.gd" id="1_semb4"]
+[ext_resource type="Script" uid="uid://dcbyecfkjtdma" path="res://scenes/effects/grapple_tether.gd" id="1_semb4"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3evcw"]
 shading_mode = 0

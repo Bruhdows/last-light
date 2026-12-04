@@ -28,11 +28,11 @@ enum State {
 @export var sway_smoothing: float = 16.0
 @export var sway_return_speed: float = 10.0
 
-@export_group("Anchor")
-@export var anchor_release_grace: float = 0.15
-
 @export var bob_amount: float = 0.025
 @export var bob_frequency: float = 10.0
+
+@export_group("Anchor")
+@export var anchor_release_grace: float = 0.15
 
 @onready var trail: CPUParticles3D = $Trail
 
@@ -42,11 +42,11 @@ enum State {
 @onready var recall_sound: AudioStreamPlayer = $Audio/Recall
 
 const IMPACT_SCENE := preload(
-	"res://scenes/components/orb_impact.tscn"
+	"res://scenes/effects/orb_impact.tscn"
 )
 
 const REBOUND_BURST := preload(
-	"res://scenes/components/rebound_burst.tscn"
+	"res://scenes/effects/rebound_burst.tscn"
 )
 
 var sway_target: Vector3 = Vector3.ZERO
@@ -55,6 +55,7 @@ var bob_time: float = 0.0
 var bob_strength: float = 0.0
 
 var player_body: CharacterBody3D
+var player_move_speed: float = 9.0
 
 var state: State = State.HELD
 var origin: Marker3D
@@ -66,9 +67,14 @@ var flight_collision_mask: int = 1
 var anchor_ignore_left: float = 0.0
 
 
-func setup(player: CharacterBody3D, marker: Marker3D) -> void:
+func setup(
+	player: CharacterBody3D,
+	marker: Marker3D,
+	move_speed: float
+) -> void:
 	player_body = player
 	origin = marker
+	player_move_speed = maxf(move_speed, 0.01)
 	flight_collision_mask = collision_mask
 
 	add_collision_exception_with(player)
@@ -131,7 +137,7 @@ func _process(delta: float) -> void:
 	var target_bob := 0.0
 
 	if player_body.is_on_floor():
-		target_bob = clampf(horizontal_speed / 9.0, 0.0, 1.0)
+		target_bob = clampf(horizontal_speed / player_move_speed, 0.0, 1.0)
 
 	bob_strength = lerpf(
 		bob_strength,
@@ -140,7 +146,7 @@ func _process(delta: float) -> void:
 	)
 
 	bob_time += delta * bob_frequency * clampf(
-		horizontal_speed / 9.0,
+		horizontal_speed / player_move_speed,
 		0.0,
 		2.0
 	)
@@ -163,7 +169,31 @@ func toggle(camera: Camera3D) -> void:
 			recall()
 
 
+func can_throw(camera: Camera3D) -> bool:
+# prevent spawning the orb inside world geometry
+var query := PhysicsShapeQueryParameters3D.new()
+
+query.shape = $CollisionShape3D.shape
+query.transform = Transform3D(
+Basis.IDENTITY,
+camera.global_position
+)
+
+query.collision_mask = flight_collision_mask
+query.exclude = [get_rid(), player_body.get_rid()]
+query.collide_with_areas = false
+query.collide_with_bodies = true
+
+return get_world_3d().direct_space_state.intersect_shape(
+query,
+1
+).is_empty()
+
+
 func throw_orb(camera: Camera3D) -> void:
+if not can_throw(camera):
+return
+
 	var direction := -camera.global_transform.basis.z
 
 	# detach from the camera transform
@@ -179,7 +209,7 @@ func throw_orb(camera: Camera3D) -> void:
 
 	state = State.FLYING
 	reset_physics_interpolation()
-	
+
 	trail.emitting = true
 	throw_sound.play()
 
@@ -212,10 +242,10 @@ func update_flight(delta: float) -> void:
 			break
 
 		var collider := collision.get_collider()
-		
+
 		spawn_impact(
 			collision.get_position(),
-			collision.get_normal() 
+			collision.get_normal()
 		)
 
 		# transfer energy when hitting a receptor
@@ -245,8 +275,8 @@ func recall() -> void:
 	recall_time = 0.0
 	velocity = Vector3.ZERO
 	collision_mask = 0
-	
-	trail.emitting = false
+
+	trail.emitting = true
 	recall_sound.play()
 
 
@@ -299,7 +329,7 @@ func catch_orb() -> void:
 	transform = Transform3D.IDENTITY
 
 	reset_physics_interpolation()
-	
+
 	trail.emitting = false
 
 
@@ -326,12 +356,15 @@ func rebound(direction: Vector3) -> void:
 	# give the orb a fresh flight duration
 	flight_time = 0.0
 
+	trail.emitting = true
+	spawn_rebound_burst()
+
 
 func anchor() -> void:
 	state = State.ANCHORED
 	velocity = Vector3.ZERO
 	flight_time = 0.0
-	
+
 	trail.emitting = false
 	anchor_sound.play()
 

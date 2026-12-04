@@ -71,6 +71,7 @@ var grapple_used: bool = false
 var grapple_time_left: float = 0.0
 
 var rebound_used: bool = false
+var orb_toggle_pending: bool = false
 
 var grapple_buffer_left: float = 0.0
 var rebound_buffer_left: float = 0.0
@@ -81,11 +82,12 @@ var grapple_release_grace_left: float = 0.0
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	orb.setup(self, orb_origin)
+	orb.setup(self, orb_origin, move_speed)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
+		orb_toggle_pending = false
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		return
 
@@ -108,10 +110,17 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		if event.is_action_pressed("orb_throw"):
-			orb.toggle(camera)
+			orb_toggle_pending = true
 
 
 func _physics_process(delta: float) -> void:
+	# process pending orb input during the physics update
+	if orb_toggle_pending:
+		orb_toggle_pending = false
+
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			orb.toggle(camera)
+
 	var grounded := is_on_floor()
 	var jumping := grounded and Input.is_action_pressed("jump")
 
@@ -244,7 +253,7 @@ func _process(delta: float) -> void:
 		slide_start_speed,
 		is_sliding
 	)
-	
+
 	post_processing.update_frame(
 		delta,
 		velocity.length(),
@@ -508,6 +517,8 @@ func has_orb_line_of_sight() -> bool:
 		orb.flight_collision_mask,
 		[get_rid(), orb.get_rid()]
 	)
+
+	query.hit_from_inside = true
 
 	var result := get_world_3d().direct_space_state.intersect_ray(query)
 

@@ -84,7 +84,7 @@ _data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
 point_count = 2
 
 [node name="Orb" type="CharacterBody3D" unique_id=1456289588]
-collision_layer = 0
+collision_layer = 4
 script = ExtResource("1_j3wng")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1763781585]

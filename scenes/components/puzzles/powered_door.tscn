@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://j35dn0iwfg08"]
 
-[ext_resource type="Script" uid="uid://6hlfgjn86yrr" path="res://scenes/components/powered_door.gd" id="1_aol78"]
+[ext_resource type="Script" uid="uid://6hlfgjn86yrr" path="res://scenes/components/puzzles/powered_door.gd" id="1_aol78"]
 [ext_resource type="AudioStream" uid="uid://boqt6f12fq2nn" path="res://assets/audio/generated/wav/door_01.wav" id="2_0s8kt"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_w2j00"]

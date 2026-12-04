@@ -3,28 +3,14 @@
 [ext_resource type="Material" uid="uid://b1ape7h1v6ye7" path="res://assets/materials/floor.tres" id="1_g4an6"]
 [ext_resource type="PackedScene" uid="uid://caoc3ehgripml" path="res://scenes/player/player.tscn" id="1_uc5sy"]
 [ext_resource type="Material" uid="uid://b7klhd6x5mkxu" path="res://assets/materials/wall.tres" id="2_f3uuk"]
-[ext_resource type="PackedScene" uid="uid://bb8ygc4carftu" path="res://scenes/components/orb_anchor.tscn" id="4_f3uuk"]
-[ext_resource type="PackedScene" uid="uid://j35dn0iwfg08" path="res://scenes/components/powered_door.tscn" id="5_pmk26"]
-[ext_resource type="PackedScene" uid="uid://tv44mnf0t0ix" path="res://scenes/components/energy_receptor.tscn" id="6_jyf5y"]
-[ext_resource type="PackedScene" uid="uid://da0q4fec8ttww" path="res://scenes/components/industrial_light.tscn" id="7_jyf5y"]
-[ext_resource type="PackedScene" uid="uid://e8vno2d2o6kj" path="res://scenes/components/chamber_ambience.tscn" id="8_frwvj"]
+[ext_resource type="PackedScene" uid="uid://bb8ygc4carftu" path="res://scenes/components/puzzles/orb_anchor.tscn" id="4_f3uuk"]
+[ext_resource type="PackedScene" uid="uid://j35dn0iwfg08" path="res://scenes/components/puzzles/powered_door.tscn" id="5_pmk26"]
+[ext_resource type="PackedScene" uid="uid://tv44mnf0t0ix" path="res://scenes/components/puzzles/energy_receptor.tscn" id="6_jyf5y"]
+[ext_resource type="PackedScene" uid="uid://da0q4fec8ttww" path="res://scenes/components/environment/industrial_light.tscn" id="7_jyf5y"]
+[ext_resource type="PackedScene" uid="uid://e8vno2d2o6kj" path="res://scenes/components/environment/chamber_ambience.tscn" id="8_frwvj"]
 
-[sub_resource type="Environment" id="Environment_46hin"]
-background_mode = 1
-background_color = Color(0.03137255, 0.047058824, 0.0627451, 1)
-ambient_light_source = 2
-ambient_light_color = Color(0.50980395, 0.6, 0.6862745, 1)
-ambient_light_energy = 0.08
-reflected_light_source = 1
-glow_enabled = true
-glow_intensity = 0.9
-glow_bloom = 0.05
-glow_hdr_threshold = 0.8
-fog_enabled = true
-fog_light_color = Color(0.043137256, 0.078431375, 0.101960786, 1)
-fog_light_energy = 0.5
-fog_density = 0.008
-fog_sky_affect = 0.0
+
+[ext_resource type="Environment" path="res://assets/environments/facility.tres" id="9_facility"]
 
 [node name="Sandbox" type="Node3D" unique_id=791282286]
 
@@ -69,7 +55,7 @@ shadow_enabled = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1171755395]
-environment = SubResource("Environment_46hin")
+environment = ExtResource("9_facility")
 
 [node name="OrbAnchor" parent="." unique_id=1921848923 instance=ExtResource("4_f3uuk")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.50393915, 5.2128353, -9.404997)
